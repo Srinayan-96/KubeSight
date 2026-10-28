@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  scrape_timeout: 4s
+
+scrape_configs:
+  - job_name: 'kubesight-backend'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['backend:8000', 'host.docker.internal:8000', '127.0.0.1:8000']
+        labels:
+          service: 'kubesight-backend'
+          environment: 'lab'
+
+  - job_name: 'product-api'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['product-api:8001', 'host.docker.internal:8001', '127.0.0.1:8001']
+        labels:
+          service: 'product-api'
+          environment: 'lab'
+
+  - job_name: 'order-api'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['order-api:8002', 'host.docker.internal:8002', '127.0.0.1:8002']
+        labels:
+          service: 'order-api'
+          environment: 'lab'
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+

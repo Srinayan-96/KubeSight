@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubesight-lab
+  labels:
+    name: kubesight-lab
+    app.kubernetes.io/part-of: kubesight
+    environment: lab
+

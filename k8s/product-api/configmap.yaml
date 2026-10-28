@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: product-api-config
+  namespace: kubesight-lab
+  labels:
+    app: product-api
+    app.kubernetes.io/part-of: kubesight
+data:
+  SERVICE_NAME: "product-api"
+  PORT: "8001"
+  LOG_LEVEL: "INFO"
+  MAX_CPU_DURATION_SECONDS: "30.0"
+  MAX_MEMORY_ALLOCATION_MIB: "256"
+

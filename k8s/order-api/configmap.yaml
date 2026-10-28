@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-api-config
+  namespace: kubesight-lab
+  labels:
+    app: order-api
+    app.kubernetes.io/part-of: kubesight
+data:
+  SERVICE_NAME: "order-api"
+  PORT: "8002"
+  PRODUCT_API_URL: "http://product-api.kubesight-lab.svc.cluster.local:8001"
+  LOG_LEVEL: "INFO"
+  MAX_CPU_DURATION_SECONDS: "30.0"
+  MAX_MEMORY_ALLOCATION_MIB: "256"
+

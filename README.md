@@ -246,9 +246,43 @@ kubectl port-forward -n kubesight-lab svc/order-api 8002:8002
 
 ## Running the Automated Test Suite
 
-KubeSight includes **68 automated tests** covering backend algorithms, API contracts, safety guards, microservice endpoints, and data persistence:
+KubeSight includes **68 automated tests** covering backend algorithms, API contracts, safety guards, microservice endpoints, and data persistence.
+
+> [!TIP]
+> Ensure you are in the repository root (`C:\Development\devops\ClusterTwin`) and either activate the virtual environment (`.\backend\.venv\Scripts\Activate.ps1`) or call the virtual environment's Python executable directly (`.\backend\.venv\Scripts\python.exe`).
+
+### Option A: Using the Virtual Environment Directly (No Activation Needed)
 
 ```powershell
+# Navigate to the repository root
+cd C:\Development\devops\ClusterTwin
+
+# 1. Backend tests (45 tests)
+$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\backend"
+& ".\backend\.venv\Scripts\python.exe" -m pytest backend/tests/ -v
+
+# 2. Product API tests (11 tests)
+$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\product-api"
+& ".\backend\.venv\Scripts\python.exe" -m pytest services/product-api/tests/ -v
+
+# 3. Order API tests (12 tests)
+$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\order-api"
+& ".\backend\.venv\Scripts\python.exe" -m pytest services/order-api/tests/ -v
+
+# 4. Frontend production build validation
+cd frontend
+npm run build
+```
+
+### Option B: Activating the Virtual Environment First
+
+```powershell
+# Navigate to the repository root
+cd C:\Development\devops\ClusterTwin
+
+# Activate the backend virtual environment
+.\backend\.venv\Scripts\Activate.ps1
+
 # 1. Backend tests (45 tests)
 $env:PYTHONPATH = "C:\Development\devops\ClusterTwin\backend"
 python -m pytest backend/tests/ -v
@@ -260,10 +294,6 @@ python -m pytest services/product-api/tests/ -v
 # 3. Order API tests (12 tests)
 $env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\order-api"
 python -m pytest services/order-api/tests/ -v
-
-# 4. Frontend production build validation
-cd frontend
-npm run build
 ```
 
 ---

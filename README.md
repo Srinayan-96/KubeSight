@@ -191,13 +191,11 @@ Visit the services:
 #### 1. Start the Backend API
 ```powershell
 cd backend
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
 
 # Run backend on port 8000
 $env:PYTHONPATH = "."
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 #### 2. Start the Microservices
@@ -205,12 +203,12 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 # Terminal 2: Product API
 cd services/product-api
 $env:PYTHONPATH = "."
-uvicorn app.main:app --host 127.0.0.1 --port 8001
+..\..\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 
 # Terminal 3: Order API
 cd services/order-api
 $env:PYTHONPATH = "."
-uvicorn app.main:app --host 127.0.0.1 --port 8002
+..\..\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8002
 ```
 
 #### 3. Start the Frontend Dashboard

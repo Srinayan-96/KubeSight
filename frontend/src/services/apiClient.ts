@@ -151,6 +151,8 @@ export const apiClient = {
         memory_per_replica_mib: params.memoryPerReplicaMiB,
         duration_seconds: durationSeconds,
         target_namespace: 'kubesight-lab',
+        run_live_workload: true,
+        confirmed: true,
       };
 
       const res = await fetch(`${BACKEND_BASE_URL}/api/v1/experiments`, {

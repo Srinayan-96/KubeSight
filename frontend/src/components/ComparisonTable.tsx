@@ -109,12 +109,12 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ records }) => 
                   <span
                     className="px-1.5 py-0.5 rounded text-[10px] font-sans"
                     style={
-                      r.executionStatus === 'MEASURED'
+                      r.executionStatus === 'MEASURED' || r.executionStatus === 'COMPLETED_VERIFIED'
                         ? { background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }
                         : { background: '#1a1a1a', border: '1px solid #2a2a2a', color: '#5a5a5a' }
                     }
                   >
-                    {r.executionStatus === 'MEASURED' ? 'Measured' : 'Predicted Only'}
+                    {r.executionStatus === 'MEASURED' || r.executionStatus === 'COMPLETED_VERIFIED' ? 'Measured' : 'Predicted Only'}
                   </span>
                 </td>
                 <td className="py-2.5 px-3" style={{ color: '#5a5a5a' }}>

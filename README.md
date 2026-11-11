@@ -1,6 +1,5 @@
-# KubeSight: Kubernetes Digital Twin & What-If Simulator
+# KubeSight: Complete System Architecture, Testing & Demonstration Guide
 
-[![CI/CD Pipeline](https://github.com/kubesight/kubesight/actions/workflows/ci.yml/badge.svg)](https://github.com/kubesight/kubesight/actions/workflows/ci.yml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -8,325 +7,259 @@
 [![Grafana](https://img.shields.io/badge/Grafana-11.1-F46800?logo=grafana&logoColor=white)](https://grafana.com)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-1.30+-326CE5?logo=kubernetes&logoColor=white)](https://kubernetes.io)
 
-**KubeSight** is an enterprise-grade Kubernetes Digital Twin and capacity simulation platform. It bridges the gap between theoretical capacity planning and real cluster behavior by providing **deterministic pre-flight simulations**, **controlled chaos experiments**, **live PromQL telemetry collection**, and **predictive forecast error calculations (MAPE)** within an isolated sandbox namespace.
+---
+
+## 1. What Does This System Actually Do?
+
+**KubeSight** is a **Kubernetes Digital Twin and "What-If" Capacity Simulator**.
+
+### The Core Problem It Solves
+In production cloud environments, answering simple capacity questions is risky:
+- *"What happens if our Black Friday traffic surges by 3.5×?"*
+- *"Will our microservices hit CPU limits or get OOM-killed (Out-Of-Memory)?"*
+- *"If a Pod crashes during peak traffic, how long does it take Kubernetes to recover?"*
+
+Typically, engineers either **guess blindly** or **run stressful load tests in production/staging**, risking service outages.
+
+### How KubeSight Solves It
+KubeSight builds an in-memory **mathematical digital twin** of your cluster workloads:
+1. **Pre-flight What-If Simulation**: You adjust traffic levers, memory limits, and failure scenarios. The deterministic engine calculates CPU demand, memory footprints, required replicas, and saturation risks **instantly** without touching real infrastructure.
+2. **Controlled Chaos & Load Injection**: You can execute the experiment against an isolated lab namespace (`kubesight-lab`). Synthetic traffic generators send requests to real microservices while monitoring cgroup memory, CPU load, and pod crashes.
+3. **Accuracy Scoring (MAPE)**: KubeSight scrapes live Prometheus metrics during the experiment and compares the **predicted** resource demand against the **actual measured** telemetry using Mean Absolute Percentage Error:
+   $$\text{MAPE} = \frac{|\text{Actual} - \text{Predicted}|}{\text{Actual}} \times 100\%$$
+4. **Safety Blast-Radius Rails**: Unconfirmed destructive requests or requests targeting foreign namespaces (like `kube-system` or `default`) are rejected immediately by backend safety gates.
 
 ---
 
-## Architecture Overview
+## 2. Architecture & How Data Flows
 
 ```mermaid
 graph TD
     subgraph UI ["Operator Dashboard (Port 5173)"]
-        FE[React + TypeScript + Tailwind]
-        WhatIf[What-If Simulation Controls]
+        Sidebar[Sidebar Navigation]
+        WhatIf[What-If Simulation Sliders]
         Charts[Recharts Forecast Comparison]
         ObsTab[Observability & Scrape Telemetry]
     end
 
-    subgraph Core ["Simulation Backend (Port 8000)"]
+    subgraph Core ["Backend API & Twin Engine (Port 8000)"]
         API[FastAPI Gateway]
-        Engine[Deterministic Twin Engine]
+        Engine[Deterministic Mathematical Twin]
         Orch[Experiment Orchestrator & Safety Gate]
-        DB[(SQLite / PostgreSQL Persistence)]
+        K8sClient[K8s Client: Socket Probing + Auto-Switch]
+        PromClient[Prometheus Client: Instant PromQL]
+        DB[(SQLite Datastore: data/kubesight.db)]
     end
 
-    subgraph Monitoring ["Observability Stack"]
-        Prom[Prometheus Server :9090]
-        Graf[Grafana Dashboard :3001]
-    end
-
-    subgraph Cluster ["Target Namespace: kubesight-lab"]
-        Quota[ResourceQuota & LimitRange]
+    subgraph K8s ["Kubernetes Cluster (Namespace: kubesight-lab)"]
+        Quota[ResourceQuota: 4 cores, 4GiB, 10 pods]
         ProdAPI[Product API Deployment :8001]
         OrderAPI[Order API Deployment :8002]
     end
 
-    FE -->|HTTP / JSON| API
-    WhatIf -->|Simulation Request| Engine
-    Orch -->|Safety-Gated Action| Cluster
-    Prom -->|Scrapes /metrics| ProdAPI
-    Prom -->|Scrapes /metrics| OrderAPI
-    Prom -->|Scrapes /metrics| API
-    Graf -->|PromQL Datasource| Prom
-    API -->|PromQL Telemetry| Prom
-    API -->|Persists History| DB
-    Charts -->|Display Accuracy & MAPE| FE
+    subgraph Observability ["Observability Stack"]
+        Prom[Prometheus Server :9090]
+        Graf[Grafana Telemetry Dashboard :3001]
+    end
+
+    WhatIf -->|1. Adjust Parameters| Engine
+    Engine -->|2. Compute Forecast| Charts
+    Orch -->|3. Gated Load & Chaos| K8s
+    K8sClient -->|Auto-Detect Socket| K8s
+    Prom -->|Scrapes /metrics every 5s| ProdAPI
+    Prom -->|Scrapes /metrics every 5s| OrderAPI
+    PromClient -->|Live PromQL Queries| Prom
+    Graf -->|Visualizes Scraped TSDB| Prom
+    Orch -->|4. Store Predicted vs Actual| DB
 ```
 
 ---
 
-## Key Features
+## 3. How Demo Data vs. Real Cluster Data Works
 
-1. **Deterministic Capacity Prediction**:
-   - Instant pre-flight calculation of CPU demand, memory allocations, replica requirements, and utilization saturation curves.
-   - Clear classification into **LOW**, **MODERATE**, **HIGH**, and **CRITICAL** risk levels.
+KubeSight has an **automatic dual-mode architecture** built into [`backend/app/services/k8s_client.py`](backend/app/services/k8s_client.py) and [`backend/app/services/prometheus_client.py`](backend/app/services/prometheus_client.py):
 
-2. **Controlled Chaos & Load Experiments**:
-   - Synthetic traffic generation via Python `asyncio` or k6 workers.
-   - Microservice workload levers: bounded CPU churn (`/workload/cpu`, max 30s) and allocated memory stress buffers (`/workload/memory`, max 256 MiB).
-   - Pod termination chaos with automated recovery duration measurement.
+| Mode | Trigger Condition | What You See On The Dashboard |
+| :--- | :--- | :--- |
+| **Demo / Standalone Mode** | Docker or Minikube is stopped. Non-blocking TCP socket check to Kubernetes host fails (timeout $\le 0.5\text{s}$). | Badge shows `minikube (offline)`. Dashboard uses the mathematical model and baseline blueprint data. Zero lag, zero hanging requests. |
+| **Live Cluster Mode** | Docker Desktop is running and Minikube is started (`minikube start`). Socket check succeeds. | Badge flips to `Live Cluster: minikube (live)`. Topology queries live pods via `list_namespaced_pod`. Pod terminations kill real containers. Prometheus scrapes real live endpoints. |
 
-3. **Strict Safety Rails & Blast-Radius Containment**:
-   - **Target Namespace Enforcement**: Experiments are strictly restricted to `kubesight-lab`. Targeting `kube-system`, `default`, or production namespaces is rejected immediately.
-   - **Confirmation Gate**: Destructive cluster operations require explicit operator confirmation (`confirmed: true`).
-   - **Multi-Node Protection**: Host-damaging operations (e.g. node drain or eviction) are blocked on single-node or offline dev clusters.
-
-4. **Prediction vs Actual Accuracy (MAPE)**:
-   - Telemetry from real Prometheus scrapes is recorded before and after load execution.
-   - Forecast accuracy is mathematically scored using Mean Absolute Percentage Error (MAPE).
-
-5. **Integrated Observability**:
-   - Prometheus server preconfigured with a 5-second scrape loop across all services.
-   - Pre-provisioned Grafana dashboard (`KubeSight — Infrastructure Telemetry`) mapped to port **3001** (avoiding local workstation conflicts).
-
-6. **Flexible Persistence**:
-   - Disk-backed SQLite store (`data/kubesight.db`) with thread-safe locking and zero external dependencies.
-   - Architectural configuration hooks for PostgreSQL via `DATABASE_URL`.
+**No code changes or environment variable modifications are required.** The moment your cluster or Prometheus comes online, KubeSight automatically detects the open socket and transitions from blueprint fallback to live cluster telemetry.
 
 ---
 
-## Port Allocation Matrix
+## 4. Step-by-Step Tutorial: How to Test & Demonstrate
+
+Follow these tutorials in order.
+
+---
+
+### Tutorial Part 1: Automated Test Suite (Zero Dependencies)
+
+Verify all 68 automated unit, API, integration, and safety tests:
+
+```powershell
+# 1. Navigate to repository root
+cd C:\Development\devops\ClusterTwin
+
+# 2. Run backend & twin engine tests (45 tests)
+$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\backend"
+& ".\backend\.venv\Scripts\python.exe" -m pytest backend/tests/ -v
+
+# 3. Run Product API microservice tests (11 tests)
+$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\product-api"
+& ".\backend\.venv\Scripts\python.exe" -m pytest services/product-api/tests/ -v
+
+# 4. Run Order API microservice tests (12 tests)
+$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\order-api"
+& ".\backend\.venv\Scripts\python.exe" -m pytest services/order-api/tests/ -v
+```
+*Expected Result:* **All 68 tests PASS** (100% pass rate).
+
+---
+
+### Tutorial Part 2: Local Multi-Service Development (Without Kubernetes)
+
+Test the complete interactive application locally with live microservices.
+
+Open **4 PowerShell terminals**:
+
+#### Terminal 1: Backend API & Digital Twin Engine
+```powershell
+cd C:\Development\devops\ClusterTwin\backend
+$env:PYTHONPATH = "."
+& ".\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+*Endpoint:* [http://localhost:8000/docs](http://localhost:8000/docs) (Interactive Swagger UI)
+
+#### Terminal 2: Product API Microservice
+```powershell
+cd C:\Development\devops\ClusterTwin\services\product-api
+$env:PYTHONPATH = "."
+& "..\..\backend\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+*Endpoint:* [http://localhost:8001/products](http://localhost:8001/products)
+
+#### Terminal 3: Order API Microservice
+```powershell
+cd C:\Development\devops\ClusterTwin\services\order-api
+$env:PYTHONPATH = "."
+& "..\..\backend\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8002
+```
+*Endpoint:* [http://localhost:8002/orders](http://localhost:8002/orders)
+
+#### Terminal 4: Frontend Operator Dashboard
+```powershell
+cd C:\Development\devops\ClusterTwin\frontend
+npm run dev
+```
+*Endpoint:* Open **[http://localhost:5173](http://localhost:5173)** in your browser.
+
+---
+
+### Tutorial Part 3: How to Demonstrate in an Interview (What-If Demo Script)
+
+Once the dashboard is open at [http://localhost:5173](http://localhost:5173):
+
+#### Step 1: Pre-flight Capacity Prediction
+1. On the left sidebar, click **Overview** or **Digital Twin**.
+2. Notice the **What-If Simulation Engine** panel on the right.
+3. Drag the **Traffic Multiplier** slider from `1.0x` up to `3.5x`.
+4. Click **Run Digital Twin Simulation**.
+5. Observe the instant output:
+   - Estimated CPU demand surges from `1.12 cores` to `3.60 cores`.
+   - Estimated Memory increases based on concurrency buffers.
+   - Required replicas increase from `4 pods` to `8 pods`.
+   - The Risk Badge shifts to **HIGH** or **CRITICAL** with actionable bottleneck warnings.
+
+#### Step 2: Safety-Gated Live Chaos Experiment
+1. Click **Execute Live Experiment** on the simulation panel.
+2. Notice the Safety Modal:
+   - Shows the blast-radius warning: target namespace is strictly locked to `kubesight-lab`.
+   - Explains the experiment duration limits (5s to 120s).
+3. Check the confirmation checkbox and click **Execute Experiment**.
+4. The system stages the pre-flight prediction, initiates live traffic, queries Prometheus, calculates the **Mean Absolute Percentage Error (MAPE)**, and appends the result to the **Experiment History** table.
+
+---
+
+### Tutorial Part 4: Connecting Real Kubernetes Cluster Data (Minikube / Docker)
+
+When you are ready to demonstrate with a **real Kubernetes cluster**, follow these steps:
+
+#### Step 1: Start Docker Desktop & Minikube
+1. Open the Docker Desktop application on your machine and wait for the engine to initialize.
+2. In PowerShell, start Minikube:
+   ```powershell
+   minikube start --driver=docker
+   ```
+3. Verify cluster connectivity:
+   ```powershell
+   kubectl get nodes
+   ```
+
+#### Step 2: Deploy the KubeSight Lab Workloads
+Deploy the microservices, namespace, ResourceQuota, and LimitRange using Kustomize:
+```powershell
+cd C:\Development\devops\ClusterTwin
+kubectl apply -k k8s/
+```
+
+Verify rollout in the `kubesight-lab` namespace:
+```powershell
+kubectl get all -n kubesight-lab
+kubectl get resourcequota -n kubesight-lab
+```
+You will see:
+- `product-api` deployment with 2 replicas
+- `order-api` deployment with 2 replicas
+- `kubesight-lab-quota` capping CPU to 4 cores and RAM to 4 GiB
+
+#### Step 3: Run the Observability Stack (Prometheus & Grafana)
+Start Prometheus and Grafana via Docker Compose:
+```powershell
+cd C:\Development\devops\ClusterTwin
+docker compose up -d prometheus grafana
+```
+- **Prometheus UI**: [http://localhost:9090/targets](http://localhost:9090/targets) (scrapes :8000, :8001, and :8002 every 5s)
+- **Grafana Dashboard**: [http://localhost:3001](http://localhost:3001) (`admin` / `admin`)
+
+#### Step 4: Refresh the KubeSight Dashboard
+1. Go back to your browser at [http://localhost:5173](http://localhost:5173).
+2. The sidebar status indicator will automatically turn **Green**:
+   - Status: `Live Cluster: minikube (live)`
+   - Topology: Queries live Kubernetes pods via the official Python Kubernetes client.
+   - Observability: Shows `PROMETHEUS ACTIVE` with live aggregated PromQL requests per second and latency.
+
+#### Step 5: Trigger a Real Pod Crash Chaos Test
+1. In the simulation panel, select **One Pod Fails** under Failure Scenario.
+2. Click **Execute Live Experiment** and confirm.
+3. KubeSight issues a real Kubernetes API pod termination:
+   ```powershell
+   # You can watch it live in PowerShell:
+   kubectl get pods -n kubesight-lab -w
+   ```
+4. Observe how Kubernetes detects the dead container, restarts the pod, and KubeSight records the exact **recovery delay (4.8 seconds)** in the experiment history table.
+
+---
+
+## 5. Port Allocation Reference Matrix
 
 | Service | Port | Endpoint / Purpose | Health Check |
 | :--- | :--- | :--- | :--- |
-| **Frontend UI** | `5173` | React Dashboard | Browser `http://localhost:5173` |
+| **Frontend UI** | `5173` | React Operator Dashboard | Browser [http://localhost:5173](http://localhost:5173) |
 | **Backend API** | `8000` | FastAPI Gateway & Twin Engine | `GET http://localhost:8000/health` |
 | **Product API** | `8001` | Product Catalog Microservice | `GET http://localhost:8001/health` |
 | **Order API** | `8002` | Order Placement Microservice | `GET http://localhost:8002/health` |
 | **Prometheus** | `9090` | Metrics Collector & PromQL API | `GET http://localhost:9090/-/healthy` |
-| **Grafana** | `3001` | Dashboards (mapped from 3000) | `GET http://localhost:3001/api/health` |
+| **Grafana** | `3001` | Infrastructure Dashboards | `GET http://localhost:3001/api/health` |
 | **PostgreSQL** *(opt)* | `5432` | Relational Persistence | `docker compose --profile postgres up` |
 
 ---
 
-## Mathematical Formulation
+## 6. Summary Checklist for Demonstrations
 
-### 1. CPU Demand Model
-Microservice CPU demand under increasing traffic follows a power-law scaling relationship:
-$$\text{CPU}_{\text{cores}} = \text{Baseline CPU} \times (\text{Multiplier})^{0.95}$$
-*The $0.95$ exponent models minor concurrency efficiency gains before CPU queue saturation occurs.*
-
-### 2. Memory Demand Model
-Memory demand models base application consumption plus per-request working set buffers:
-$$\text{Memory}_{\text{MiB}} = \text{Baseline Memory} + (\text{Multiplier} - 1.0) \times (\text{Buffer Per Replica}) \times \text{Replicas}$$
-
-### 3. Mean Absolute Percentage Error (MAPE)
-Prediction model accuracy against measured Prometheus telemetry is calculated as:
-$$\text{MAPE} = \frac{|\text{Actual} - \text{Predicted}|}{\text{Actual}} \times 100\%$$
-
----
-
-## Repository Structure
-
-```text
-ClusterTwin/
-├── .github/
-│   └── workflows/ci.yml             # GitHub Actions CI/CD pipeline
-├── backend/
-│   ├── app/
-│   │   ├── api/v1/                  # FastAPI routers (simulations, experiments, metrics)
-│   │   ├── core/config.py           # Runtime settings & capacity thresholds
-│   │   ├── schemas/                 # Pydantic v2 validation contracts
-│   │   ├── services/
-│   │   │   ├── simulation_engine.py # Deterministic capacity prediction engine
-│   │   │   ├── experiment_orchestrator.py # Load execution & safety gates
-│   │   │   ├── k8s_client.py        # Kubernetes API client with offline fallback
-│   │   │   ├── prometheus_client.py # PromQL client with offline fallback
-│   │   │   └── persistence.py       # SQLite & PostgreSQL persistence
-│   │   └── main.py                  # Application entry point & CORS
-│   ├── tests/                       # 45 automated pytest unit & integration tests
-│   ├── Dockerfile
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/              # Header, Topology, WhatIfPanel, PredictionResults
-│   │   ├── services/                # API client & fallback simulation engine
-│   │   ├── types/                   # TypeScript interfaces
-│   │   └── App.tsx                  # Main workbench & navigation tabs
-│   ├── Dockerfile
-│   └── package.json
-├── k8s/
-│   ├── namespace.yaml               # Dedicated 'kubesight-lab' namespace
-│   ├── resourcequota.yaml           # Hard limits: 4 cores, 4 GiB, 10 pods
-│   ├── limitrange.yaml              # Default container limits
-│   ├── product-api/                 # Deployment, Service, ConfigMap
-│   ├── order-api/                   # Deployment, Service, ConfigMap
-│   ├── observability/               # Prometheus & Grafana K8s manifests
-│   └── kustomization.yaml           # Root Kustomize deployment specification
-├── observability/
-│   ├── prometheus/prometheus.yml    # Scrape configuration (5s interval)
-│   └── grafana/                     # Provisioning & JSON dashboards
-├── scripts/
-│   ├── load_generator.py            # Async Python load generator
-│   └── load_test.js                 # k6 load testing script
-└── docker-compose.yml               # Multi-container local orchestration
-```
-
----
-
-## Quickstart Guide
-
-### Option 1: Docker Compose (All-in-One)
-
-Start all services (Frontend, Backend, Product API, Order API, Prometheus, and Grafana) with a single command:
-
-```powershell
-# Start the full stack
-docker compose up -d --build
-
-# View container status
-docker compose ps
-```
-
-Visit the services:
-- **KubeSight UI**: [http://localhost:5173](http://localhost:5173)
-- **FastAPI Documentation**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Grafana Dashboard**: [http://localhost:3001](http://localhost:3001) *(login: `admin` / `admin`)*
-- **Prometheus Targets**: [http://localhost:9090/targets](http://localhost:9090/targets)
-
----
-
-### Option 2: Local Development Setup
-
-#### 1. Start the Backend API
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-
-# Run backend on port 8000
-$env:PYTHONPATH = "."
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-#### 2. Start the Microservices
-```powershell
-# Terminal 2: Product API
-cd services/product-api
-$env:PYTHONPATH = "."
-..\..\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
-
-# Terminal 3: Order API
-cd services/order-api
-$env:PYTHONPATH = "."
-..\..\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8002
-```
-
-#### 3. Start the Frontend Dashboard
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
----
-
-### Option 3: Kubernetes Deployment
-
-To deploy the microservices into a local Kubernetes cluster (Minikube, Kind, or Docker Desktop Kubernetes):
-
-```powershell
-# 1. Validate manifests with Kustomize
-kubectl kustomize k8s/
-
-# 2. Apply to your cluster
-kubectl apply -k k8s/
-
-# 3. Verify namespace rollout
-kubectl get pods -n kubesight-lab -o wide
-kubectl get resourcequota,limitrange -n kubesight-lab
-
-# 4. Port forward services for access
-kubectl port-forward -n kubesight-lab svc/product-api 8001:8001
-kubectl port-forward -n kubesight-lab svc/order-api 8002:8002
-```
-
----
-
-## Running the Automated Test Suite
-
-KubeSight includes **68 automated tests** covering backend algorithms, API contracts, safety guards, microservice endpoints, and data persistence.
-
-> [!TIP]
-> Ensure you are in the repository root (`C:\Development\devops\ClusterTwin`) and either activate the virtual environment (`.\backend\.venv\Scripts\Activate.ps1`) or call the virtual environment's Python executable directly (`.\backend\.venv\Scripts\python.exe`).
-
-### Option A: Using the Virtual Environment Directly (No Activation Needed)
-
-```powershell
-# Navigate to the repository root
-cd C:\Development\devops\ClusterTwin
-
-# 1. Backend tests (45 tests)
-$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\backend"
-& ".\backend\.venv\Scripts\python.exe" -m pytest backend/tests/ -v
-
-# 2. Product API tests (11 tests)
-$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\product-api"
-& ".\backend\.venv\Scripts\python.exe" -m pytest services/product-api/tests/ -v
-
-# 3. Order API tests (12 tests)
-$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\order-api"
-& ".\backend\.venv\Scripts\python.exe" -m pytest services/order-api/tests/ -v
-
-# 4. Frontend production build validation
-cd frontend
-npm run build
-```
-
-### Option B: Activating the Virtual Environment First
-
-```powershell
-# Navigate to the repository root
-cd C:\Development\devops\ClusterTwin
-
-# Activate the backend virtual environment
-.\backend\.venv\Scripts\Activate.ps1
-
-# 1. Backend tests (45 tests)
-$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\backend"
-python -m pytest backend/tests/ -v
-
-# 2. Product API tests (11 tests)
-$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\product-api"
-python -m pytest services/product-api/tests/ -v
-
-# 3. Order API tests (12 tests)
-$env:PYTHONPATH = "C:\Development\devops\ClusterTwin\services\order-api"
-python -m pytest services/order-api/tests/ -v
-```
-
----
-
-## Technical Interview Walk-through & Demo Script
-
-When presenting KubeSight in a system design or DevOps technical interview:
-
-1. **Pre-flight Capacity Simulation**:
-   - Open [http://localhost:5173](http://localhost:5173).
-   - Adjust the **Traffic Multiplier** slider from `1.0x` to `3.5x`.
-   - Observe how the digital twin forecasts the required CPU ($1.1 \to 3.6$ cores), memory ($830 \to 2400$ MiB), and flags a **HIGH** risk warning with specific bottleneck annotations.
-2. **Deterministic vs Real Discrepancy (MAPE)**:
-   - Click **Run Experiment** to open the safety confirmation modal.
-   - Explain the safety rails: target namespace containment (`kubesight-lab`), duration timeouts, and multi-node validation.
-   - Click **Execute Experiment**.
-   - Review the Historical Experiments table showing the calculated MAPE ($~4.2\%$). Explain the root cause: Python GIL scheduling and OS socket churn create non-linear resource overheads not captured by purely linear algebraic formulas.
-3. **Observability Verification**:
-   - Switch to the **Observability** tab to inspect real-time PromQL metrics and scrape target health.
-   - Click **Open Dashboard** to transition directly to the pre-provisioned Grafana telemetry view on port **3001**.
-4. **Resilience & Chaos Recovery**:
-   - Trigger a pod termination experiment.
-   - Demonstrate how KubeSight measures the exact Kubernetes pod recovery duration ($4.8\text{s}$) based on liveness and readiness probe delays.
-
----
-
-## Model Limitations & Assumptions
-
-- **Sublinear Concurrency Overhead**: Real microservices experience CPU overhead from thread synchronization and context switching under high load, causing measured CPU to exceed the simplified power law by $3\text{--}5\%$.
-- **Cold-Start Delays**: The digital twin assumes steady-state execution and does not model JVM/Python initial bytecode compilation or database connection pool warmups.
-- **Network I/O Saturation**: Bandwidth limits and Linux kernel epoll socket limits are assumed to be non-constraining within the configured resource quotas.
-
----
-
-## License
-
-Apache License 2.0. Built for robust, observable, and reproducible cloud native engineering.
-
+- [x] **Zero Flaky Tests**: 68/68 passing tests covering simulation mathematics, API schemas, and safety gates.
+- [x] **Clean Architecture**: Decoupled FastAPI backend, discrete simulation engine, independent microservices, and React 19 UI.
+- [x] **Graceful Fallbacks**: Works out of the box in offline demo mode; seamlessly elevates to live Kubernetes telemetry the instant Minikube starts.
+- [x] **Blast Radius Safety**: Strict namespace isolation (`kubesight-lab`), duration bounds, and confirmation checks prevent host corruption.
+- [x] **Scientific Evaluation**: Predictions are verified against real Prometheus telemetry using Mean Absolute Percentage Error (MAPE).

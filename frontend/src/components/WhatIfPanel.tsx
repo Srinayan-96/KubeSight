@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { 
-  Sliders, 
-  Play, 
-  AlertTriangle, 
-  ShieldAlert, 
-  CheckCircle2, 
-  Sparkles, 
+import {
+  Sliders,
+  Play,
+  AlertTriangle,
+  ShieldAlert,
+  CheckCircle2,
+  Sparkles,
   Info,
   ServerOff,
-  Flame
+  Flame,
 } from 'lucide-react';
 import type { SimulationParams, FailureScenarioType } from '../types';
 
@@ -63,37 +63,51 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
     onRunSimulation();
   };
 
+  const scenarios: { id: FailureScenarioType; label: string; desc: string; icon: React.ElementType; iconColor: string }[] = [
+    { id: 'none', label: 'No Failure', desc: 'All nodes and pods stay fully operational', icon: CheckCircle2, iconColor: '#3d9970' },
+    { id: 'pod_failure', label: 'One Pod Fails', desc: 'Sudden crash & restart penalty on Product API', icon: Flame, iconColor: '#c0864a' },
+    { id: 'node_failure', label: 'One Node Fails', desc: 'Node eviction and pod rescheduling delay', icon: ServerOff, iconColor: '#c0404a' },
+  ];
+
   return (
-    <div className="bg-[#111827] border border-[#1F2E45] rounded-xl p-5 shadow-lg relative">
+    <div className="rounded relative" style={{ background: '#141414', border: '1px solid #1f1f1f' }}>
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 mb-5 border-b border-[#1F2E45]">
+      <div
+        className="flex items-center justify-between px-5 py-3.5"
+        style={{ borderBottom: '1px solid #1f1f1f' }}
+      >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
-            <Sliders className="w-4 h-4" />
-          </div>
+          <Sliders className="w-3.5 h-3.5" style={{ color: '#5a5a5a' }} />
           <div>
-            <h2 className="text-sm font-semibold tracking-wide text-white">
+            <h2 className="text-xs font-semibold" style={{ color: '#f0f0f0' }}>
               What-If Simulation Engine
             </h2>
-            <p className="text-xs text-slate-400">
-              Configure hypothetical stress parameters to forecast cluster behavior
+            <p className="text-[11px]" style={{ color: '#5a5a5a' }}>
+              Configure hypothetical stress parameters
             </p>
           </div>
         </div>
-        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-950/60 border border-blue-500/30 text-blue-300 flex items-center gap-1">
-          <Sparkles className="w-3 h-3" /> {isLiveCluster ? 'Live Twin' : 'Deterministic Model'}
+        <span
+          className="text-[10px] font-mono px-2 py-0.5 rounded flex items-center gap-1"
+          style={{ background: '#1a1a1a', border: '1px solid #262626', color: '#5a5a5a' }}
+        >
+          <Sparkles className="w-3 h-3" />
+          {isLiveCluster ? 'Live Twin' : 'Deterministic'}
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Control 1: Traffic Increase Slider */}
+      <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        {/* Traffic Slider */}
         <div className="space-y-2">
-          <div className="flex justify-between items-center text-xs">
-            <label className="font-medium text-slate-200 flex items-center gap-1.5">
-              <span>Traffic Increase Multiplier</span>
-              <span className="text-slate-400 font-normal">(Incoming load factor)</span>
-            </label>
-            <span className="font-mono text-xs font-bold text-blue-400 bg-blue-950/80 px-2.5 py-0.5 rounded border border-blue-500/40">
+          <div className="text-[10px] uppercase tracking-widest mb-2" style={{ color: '#4d4d4d' }}>
+            Traffic Increase Multiplier
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span style={{ color: '#8c8c8c' }}>Incoming load factor</span>
+            <span
+              className="font-mono text-xs px-2 py-0.5 rounded"
+              style={{ background: '#111', border: '1px solid #2a2a2a', color: '#f0f0f0' }}
+            >
               {params.trafficMultiplier.toFixed(1)}× Baseline
             </span>
           </div>
@@ -104,113 +118,76 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
             step="0.5"
             value={params.trafficMultiplier}
             onChange={(e) => handleTrafficChange(parseFloat(e.target.value))}
-            className="w-full accent-blue-500"
+            className="w-full"
           />
-          <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-            <span>1.0× (Baseline 120 RPS)</span>
+          <div className="flex justify-between text-[10px] font-mono" style={{ color: '#4d4d4d' }}>
+            <span>1.0× (120 RPS)</span>
             <span>2.5×</span>
-            <span>5.0× (Peak 600 RPS)</span>
+            <span>5.0× (600 RPS)</span>
           </div>
         </div>
 
-        {/* Control 2: Failure Scenario Radio Options */}
+        {/* Failure Scenario */}
         <div className="space-y-2">
-          <label className="font-medium text-xs text-slate-200 block">
+          <div className="text-[10px] uppercase tracking-widest mb-2" style={{ color: '#4d4d4d' }}>
             Failure Scenario Simulation
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {/* Option A: No failure */}
-            <label 
-              className={`flex flex-col p-3 rounded-lg border cursor-pointer transition-all ${
-                params.failureScenario === 'none'
-                  ? 'bg-blue-950/30 border-blue-500/60 text-white shadow-[0_0_12px_rgba(37,99,235,0.15)]'
-                  : 'bg-[#0E1526] border-[#1F2E45] text-slate-300 hover:border-[#2D3F5D]'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  No Failure
-                </span>
-                <input 
-                  type="radio" 
-                  name="failureScenario"
-                  checked={params.failureScenario === 'none'}
-                  onChange={() => handleScenarioChange('none')}
-                  className="accent-blue-500"
-                />
-              </div>
-              <span className="text-[11px] text-slate-400">All nodes and pods stay fully operational</span>
-            </label>
-
-            {/* Option B: One pod fails */}
-            <label 
-              className={`flex flex-col p-3 rounded-lg border cursor-pointer transition-all ${
-                params.failureScenario === 'pod_failure'
-                  ? 'bg-blue-950/30 border-blue-500/60 text-white shadow-[0_0_12px_rgba(37,99,235,0.15)]'
-                  : 'bg-[#0E1526] border-[#1F2E45] text-slate-300 hover:border-[#2D3F5D]'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold flex items-center gap-1.5">
-                  <Flame className="w-3.5 h-3.5 text-amber-400" />
-                  One Pod Fails
-                </span>
-                <input 
-                  type="radio" 
-                  name="failureScenario"
-                  checked={params.failureScenario === 'pod_failure'}
-                  onChange={() => handleScenarioChange('pod_failure')}
-                  className="accent-blue-500"
-                />
-              </div>
-              <span className="text-[11px] text-slate-400">Sudden crash & restart penalty on Product API</span>
-            </label>
-
-            {/* Option C: One node fails */}
-            <label 
-              className={`flex flex-col p-3 rounded-lg border cursor-pointer transition-all ${
-                params.failureScenario === 'node_failure'
-                  ? 'bg-blue-950/30 border-blue-500/60 text-white shadow-[0_0_12px_rgba(37,99,235,0.15)]'
-                  : 'bg-[#0E1526] border-[#1F2E45] text-slate-300 hover:border-[#2D3F5D]'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold flex items-center gap-1.5">
-                  <ServerOff className="w-3.5 h-3.5 text-rose-400" />
-                  One Node Fails
-                </span>
-                <input 
-                  type="radio" 
-                  name="failureScenario"
-                  checked={params.failureScenario === 'node_failure'}
-                  onChange={() => handleScenarioChange('node_failure')}
-                  className="accent-blue-500"
-                />
-              </div>
-              <span className="text-[11px] text-slate-400">Node eviction and pod rescheduling delay</span>
-            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {scenarios.map(({ id, label, desc, icon: Icon, iconColor }) => {
+              const isActive = params.failureScenario === id;
+              return (
+                <label
+                  key={id}
+                  className="flex flex-col p-3 rounded cursor-pointer"
+                  style={{
+                    background: isActive ? '#1a1a1a' : '#111',
+                    border: `1px solid ${isActive ? '#4f86c6' : '#1f1f1f'}`,
+                    color: isActive ? '#f0f0f0' : '#8c8c8c',
+                  }}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-medium flex items-center gap-1.5">
+                      <Icon className="w-3.5 h-3.5" style={{ color: iconColor }} />
+                      {label}
+                    </span>
+                    <input
+                      type="radio"
+                      name="failureScenario"
+                      checked={isActive}
+                      onChange={() => handleScenarioChange(id)}
+                    />
+                  </div>
+                  <span className="text-[11px]" style={{ color: '#5a5a5a' }}>{desc}</span>
+                </label>
+              );
+            })}
           </div>
 
-          {/* Node failure explanation / limitation */}
           {params.failureScenario === 'node_failure' && (
-            <div className="p-2.5 rounded-md bg-amber-950/20 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div
+              className="p-2.5 rounded text-xs flex items-start gap-2"
+              style={{ background: '#1f1708', border: '1px solid #3a2a10', color: '#c0864a' }}
+            >
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#c0864a' }} />
               <div>
-                <strong>Cluster Limitation Notice:</strong> Single-node environments (standard Minikube or Docker Desktop) cannot safely terminate the primary host node. In this mode, the digital twin calculates simulated capacity loss without physically cordoning the host machine.
+                <strong>Cluster Limitation Notice:</strong> Single-node environments cannot safely terminate the primary host node.
+                The digital twin calculates simulated capacity loss without physically cordoning the host machine.
               </div>
             </div>
           )}
         </div>
 
-        {/* Control 3: Memory per Replica */}
+        {/* Memory Slider */}
         <div className="space-y-2">
-          <div className="flex justify-between items-center text-xs">
-            <label className="font-medium text-slate-200 flex items-center gap-1.5">
-              <span>Memory Limit per Replica</span>
-              <span className="text-slate-400 font-normal">(Cgroup OOM threshold)</span>
-            </label>
-            <span className="font-mono text-xs font-bold text-purple-400 bg-purple-950/80 px-2.5 py-0.5 rounded border border-purple-500/40">
+          <div className="text-[10px] uppercase tracking-widest mb-2" style={{ color: '#4d4d4d' }}>
+            Memory Limit per Replica
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span style={{ color: '#8c8c8c' }}>Cgroup OOM threshold</span>
+            <span
+              className="font-mono text-xs px-2 py-0.5 rounded"
+              style={{ background: '#111', border: '1px solid #2a2a2a', color: '#f0f0f0' }}
+            >
               {params.memoryPerReplicaMiB} MiB
             </span>
           </div>
@@ -221,37 +198,46 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
             step="128"
             value={params.memoryPerReplicaMiB}
             onChange={(e) => handleMemoryChange(parseInt(e.target.value, 10))}
-            className="w-full accent-purple-500"
+            className="w-full"
           />
-          <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-            <span>256 MiB (Tight limit)</span>
+          <div className="flex justify-between text-[10px] font-mono" style={{ color: '#4d4d4d' }}>
+            <span>256 MiB (Tight)</span>
             <span>512 MiB (Default)</span>
-            <span>1024 MiB (Generous)</span>
+            <span>1024 MiB</span>
           </div>
         </div>
 
-        {/* Validation Errors */}
+        {/* Validation error */}
         {validationError && (
-          <div className="p-2 text-xs text-rose-400 bg-rose-950/30 border border-rose-500/40 rounded">
+          <div
+            className="p-2 text-xs rounded"
+            style={{ background: '#2d1515', border: '1px solid #5c2020', color: '#e57373' }}
+          >
             {validationError}
           </div>
         )}
 
-        {/* Action Controls */}
-        <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+        {/* Actions */}
+        <div className="pt-1 flex flex-col sm:flex-row items-center gap-3">
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full sm:flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs font-semibold tracking-wide flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-600/30 disabled:opacity-50"
+            className="w-full sm:flex-1 py-2.5 px-4 rounded text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+            style={{ background: '#4f86c6', color: '#fff' }}
+            onMouseEnter={e => { if (!isLoading) (e.currentTarget as HTMLButtonElement).style.background = '#5a90d0'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#4f86c6'; }}
           >
             {isLoading ? (
               <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Calculating Predictions...</span>
+                <div
+                  className="w-4 h-4 border-2 rounded-full animate-spin"
+                  style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#fff' }}
+                />
+                <span>Calculating...</span>
               </>
             ) : (
               <>
-                <Play className="w-4 h-4 fill-white" />
+                <Play className="w-3.5 h-3.5 fill-white" />
                 <span>Run Digital Twin Simulation</span>
               </>
             )}
@@ -260,16 +246,19 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
           <button
             type="button"
             onClick={onExecuteExperimentModal}
-            className="w-full sm:w-auto py-2.5 px-4 rounded-lg bg-[#162238] hover:bg-[#1C2C4A] border border-[#2D3F5D] text-slate-200 text-xs font-medium flex items-center justify-center gap-2 transition-all hover:border-slate-400"
+            className="w-full sm:w-auto py-2.5 px-4 rounded text-xs font-medium flex items-center justify-center gap-2 transition-colors"
+            style={{ background: 'transparent', border: '1px solid #333', color: '#c0c0c0' }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#555'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#333'; }}
           >
-            <ShieldAlert className="w-4 h-4 text-amber-400" />
+            <ShieldAlert className="w-3.5 h-3.5" style={{ color: '#c0864a' }} />
             <span>Execute Live Experiment</span>
           </button>
         </div>
 
-        <p className="text-[11px] text-slate-400 text-center">
-          <Info className="w-3.5 h-3.5 inline mr-1 text-slate-400" />
-          Simulations run locally via the Digital Twin mathematical model. Real cluster workloads will not be modified without explicit confirmation.
+        <p className="text-[11px] text-center" style={{ color: '#4d4d4d' }}>
+          <Info className="w-3 h-3 inline mr-1" />
+          Simulations run locally via Digital Twin model — real workloads unmodified without confirmation.
         </p>
       </form>
     </div>

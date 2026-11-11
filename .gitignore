@@ -48,3 +48,4 @@ backend/data/*.db-journal
 Thumbs.db
 .vscode/
 .idea/
+

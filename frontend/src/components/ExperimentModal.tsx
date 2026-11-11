@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  ShieldAlert, 
-  X, 
-  AlertTriangle, 
-  CheckCircle, 
-  Lock
-} from 'lucide-react';
+import { ShieldAlert, X, AlertTriangle, CheckCircle, Lock } from 'lucide-react';
 import type { SimulationParams } from '../types';
 
 interface ExperimentModalProps {
@@ -31,57 +25,76 @@ export const ExperimentModal: React.FC<ExperimentModalProps> = ({
   const isUnsupported = params.failureScenario === 'node_failure' && !isLiveCluster;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="bg-[#111827] border border-[#2D3F5D] rounded-xl max-w-lg w-full p-6 shadow-2xl relative">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.70)' }}
+    >
+      <div
+        className="max-w-lg w-full p-6 rounded relative"
+        style={{
+          background: '#141414',
+          border: '1px solid #2a2a2a',
+          boxShadow: '0 25px 50px rgba(0,0,0,0.6)',
+        }}
+      >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white"
+          className="absolute top-4 right-4"
+          style={{ color: '#5a5a5a' }}
+          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#f0f0f0'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#5a5a5a'; }}
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Header */}
-        <div className="flex items-center gap-3 mb-4 pb-3 border-b border-[#1F2E45]">
-          <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <ShieldAlert className="w-5 h-5" />
+        {/* Header */}
+        <div
+          className="flex items-center gap-3 mb-4 pb-3"
+          style={{ borderBottom: '1px solid #1f1f1f' }}
+        >
+          <div
+            className="w-9 h-9 rounded flex items-center justify-center"
+            style={{ background: '#1f1708', border: '1px solid #3a2a10' }}
+          >
+            <ShieldAlert className="w-5 h-5" style={{ color: '#c0864a' }} />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+            <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#f0f0f0' }}>
               Controlled Experiment Execution Guard
             </h3>
-            <p className="text-xs text-slate-400">Target Namespace: <code className="text-blue-300 font-mono">kubesight-lab</code></p>
+            <p className="text-[11px]" style={{ color: '#5a5a5a' }}>
+              Target Namespace: <code className="font-mono" style={{ color: '#4f86c6' }}>kubesight-lab</code>
+            </p>
           </div>
         </div>
 
         {/* Impact Summary */}
         <div className="space-y-3 mb-4 text-xs">
-          <div className="bg-[#0E1526] p-3 rounded-lg border border-[#1F2E45] space-y-2">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Target Workload:</span>
-              <span className="font-semibold text-white font-mono">Product API & Order API</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Traffic Load Multiplier:</span>
-              <span className="font-semibold text-blue-400 font-mono">{params.trafficMultiplier}× (Synthetic k6 Load)</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Chaos Injection:</span>
-              <span className="font-semibold text-amber-300 font-mono">{params.failureScenario}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Memory Cgroup Bound:</span>
-              <span className="font-semibold text-purple-300 font-mono">{params.memoryPerReplicaMiB} MiB / replica</span>
-            </div>
+          <div className="p-3 rounded space-y-2" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
+            {[
+              { label: 'Target Workload:', value: 'Product API & Order API', color: '#f0f0f0' },
+              { label: 'Traffic Load Multiplier:', value: `${params.trafficMultiplier}× (Synthetic k6 Load)`, color: '#4f86c6' },
+              { label: 'Chaos Injection:', value: params.failureScenario, color: '#c0864a' },
+              { label: 'Memory Cgroup Bound:', value: `${params.memoryPerReplicaMiB} MiB / replica`, color: '#7c5cad' },
+            ].map(({ label, value, color }) => (
+              <div key={label} className="flex justify-between">
+                <span style={{ color: '#5a5a5a' }}>{label}</span>
+                <span className="font-semibold font-mono" style={{ color }}>{value}</span>
+              </div>
+            ))}
           </div>
 
-          {/* Safety guard checks */}
-          <div className="p-3 rounded-lg bg-blue-950/20 border border-blue-500/30 space-y-1 text-slate-300">
-            <div className="flex items-center gap-2 font-medium text-blue-300">
+          {/* Safety guards */}
+          <div
+            className="p-3 rounded space-y-1"
+            style={{ background: '#0f1a2a', border: '1px solid #1a2d47' }}
+          >
+            <div className="flex items-center gap-2 font-medium text-xs" style={{ color: '#4f86c6' }}>
               <Lock className="w-3.5 h-3.5" />
               Safety Constraints Enforced:
             </div>
-            <ul className="list-disc pl-5 text-[11px] text-slate-400 space-y-0.5">
-              <li>Blast radius limited to dedicated <code className="text-blue-200">kubesight-lab</code> namespace</li>
+            <ul className="list-disc pl-5 text-[11px] space-y-0.5" style={{ color: '#5a5a5a' }}>
+              <li>Blast radius limited to dedicated <code className="font-mono" style={{ color: '#8c8c8c' }}>kubesight-lab</code> namespace</li>
               <li>Resource quotas and hard timeouts strictly enforced</li>
               <li>No arbitrary host commands or cluster-wide deletion</li>
             </ul>
@@ -89,15 +102,19 @@ export const ExperimentModal: React.FC<ExperimentModalProps> = ({
 
           {/* Unsupported warning */}
           {isUnsupported ? (
-            <div className="p-3 rounded-lg bg-rose-950/30 border border-rose-500/40 text-rose-300 text-xs flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+            <div
+              className="p-3 rounded text-xs flex items-start gap-2"
+              style={{ background: '#2d1515', border: '1px solid #5c2020', color: '#e57373' }}
+            >
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div>
-                <strong>Execution Rejected:</strong> Node failure scenario cannot be physically applied because live cluster is offline or running on a single host. Only model-based simulation is permitted.
+                <strong>Execution Rejected:</strong> Node failure scenario cannot be physically applied because
+                live cluster is offline or running on a single host. Only model-based simulation is permitted.
               </div>
             </div>
           ) : (
             <div className="space-y-2">
-              <label className="block text-slate-300 font-medium">
+              <label className="block text-xs font-medium" style={{ color: '#8c8c8c' }}>
                 Experiment Duration Limit (Seconds):
               </label>
               <div className="flex items-center gap-3">
@@ -108,25 +125,29 @@ export const ExperimentModal: React.FC<ExperimentModalProps> = ({
                   step="10"
                   value={durationSeconds}
                   onChange={(e) => setDurationSeconds(parseInt(e.target.value, 10))}
-                  className="flex-1 accent-amber-500"
+                  className="flex-1"
                 />
-                <span className="font-mono text-xs text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-500/30">
+                <span
+                  className="font-mono text-xs px-2 py-0.5 rounded"
+                  style={{ background: '#1f1708', border: '1px solid #3a2a10', color: '#c0864a' }}
+                >
                   {durationSeconds}s
                 </span>
               </div>
             </div>
           )}
 
-          {/* Explicit Confirmation Checkbox */}
+          {/* Confirmation checkbox */}
           {!isUnsupported && (
             <label className="flex items-center gap-2 pt-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={confirmed}
                 onChange={(e) => setConfirmed(e.target.checked)}
-                className="rounded accent-blue-600 w-4 h-4"
+                className="w-4 h-4 rounded"
+                style={{ accentColor: '#4f86c6' }}
               />
-              <span className="text-xs text-slate-200">
+              <span className="text-xs" style={{ color: '#8c8c8c' }}>
                 I understand this will apply real stress to the lab test microservices for {durationSeconds} seconds.
               </span>
             </label>
@@ -134,10 +155,16 @@ export const ExperimentModal: React.FC<ExperimentModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-3 border-t border-[#1F2E45]">
+        <div
+          className="flex justify-end gap-3 pt-3"
+          style={{ borderTop: '1px solid #1f1f1f' }}
+        >
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[#162238] hover:bg-[#1F2E45] text-slate-300 text-xs font-medium"
+            className="px-4 py-2 rounded text-xs font-medium transition-colors"
+            style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', color: '#8c8c8c' }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#222'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#1a1a1a'; }}
           >
             Cancel
           </button>
@@ -148,10 +175,13 @@ export const ExperimentModal: React.FC<ExperimentModalProps> = ({
                 onConfirmExecution(durationSeconds);
                 onClose();
               }}
-              className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white text-xs font-semibold tracking-wide flex items-center gap-1.5 shadow-md shadow-amber-600/20"
+              className="px-4 py-2 rounded text-xs font-semibold tracking-wide flex items-center gap-1.5 transition-colors disabled:opacity-40"
+              style={{ background: '#4f86c6', color: '#fff' }}
+              onMouseEnter={e => { if (confirmed) (e.currentTarget as HTMLButtonElement).style.background = '#5a90d0'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#4f86c6'; }}
             >
               <CheckCircle className="w-4 h-4" />
-              Confirm & Execute Experiment
+              Confirm &amp; Execute Experiment
             </button>
           )}
         </div>

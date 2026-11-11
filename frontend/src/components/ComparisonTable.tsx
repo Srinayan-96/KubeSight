@@ -1,5 +1,5 @@
 import React from 'react';
-import { History, CheckCircle2 } from 'lucide-react';
+import { History } from 'lucide-react';
 import type { ExperimentRecord } from '../types';
 
 interface ComparisonTableProps {
@@ -8,88 +8,119 @@ interface ComparisonTableProps {
 
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({ records }) => {
   return (
-    <div className="bg-[#111827] border border-[#1F2E45] rounded-xl p-5 shadow-lg space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1F2E45] gap-2">
+    <div className="rounded space-y-4" style={{ background: '#141414', border: '1px solid #1f1f1f' }}>
+      {/* Header */}
+      <div
+        className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-3.5 gap-2"
+        style={{ borderBottom: '1px solid #1f1f1f' }}
+      >
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-white flex items-center gap-2">
-            <History className="w-4 h-4 text-blue-400" />
-            Experiment History & Prediction vs. Actual Accuracy
+          <h2 className="text-xs font-semibold flex items-center gap-2" style={{ color: '#f0f0f0' }}>
+            <History className="w-3.5 h-3.5" style={{ color: '#4f86c6' }} />
+            Experiment History &amp; Prediction vs. Actual Accuracy
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Historical validation comparing Digital Twin model forecasts with real Kubernetes measurements
+          <p className="text-[11px] mt-0.5" style={{ color: '#5a5a5a' }}>
+            Historical validation comparing Digital Twin forecasts with real Kubernetes measurements
           </p>
         </div>
-        <div className="text-[11px] font-mono text-slate-400 bg-[#0E1526] px-2.5 py-1 rounded border border-[#1F2E45]">
-          Formula: <span className="text-blue-300">MAPE = (|Actual - Predicted| / Actual) × 100%</span>
+        <div
+          className="text-[11px] font-mono px-2.5 py-1 rounded"
+          style={{ background: '#111', border: '1px solid #1f1f1f', color: '#5a5a5a' }}
+        >
+          MAPE = <span style={{ color: '#4f86c6' }}>|Actual − Predicted| / Actual × 100%</span>
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto px-5 pb-5">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#1F2E45] text-slate-400 font-mono text-[11px]">
-              <th className="py-2.5 px-3">Experiment ID</th>
-              <th className="py-2.5 px-3">Scenario</th>
-              <th className="py-2.5 px-3">Traffic</th>
-              <th className="py-2.5 px-3">Pred. CPU</th>
-              <th className="py-2.5 px-3">Act. CPU</th>
-              <th className="py-2.5 px-3">Forecast Error</th>
-              <th className="py-2.5 px-3">Status</th>
-              <th className="py-2.5 px-3">Execution</th>
-              <th className="py-2.5 px-3">Duration</th>
-              <th className="py-2.5 px-3">Timestamp</th>
+            <tr style={{ borderBottom: '1px solid #1f1f1f' }}>
+              {[
+                'Experiment ID',
+                'Scenario',
+                'Traffic',
+                'Pred. CPU',
+                'Act. CPU',
+                'Forecast Error',
+                'Status',
+                'Execution',
+                'Duration',
+                'Timestamp',
+              ].map((h) => (
+                <th
+                  key={h}
+                  className="pb-2.5 px-3 text-[10px] uppercase tracking-widest font-medium"
+                  style={{ color: '#4d4d4d' }}
+                >
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1F2E45]/60 font-mono">
+          <tbody className="font-mono">
             {records.map((r) => (
-              <tr key={r.experimentId} className="hover:bg-[#162238]/50 transition-colors">
-                <td className="py-2.5 px-3 font-semibold text-blue-400">
+              <tr
+                key={r.experimentId}
+                className="transition-colors"
+                style={{ borderBottom: '1px solid #1a1a1a' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#161616'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'; }}
+              >
+                <td className="py-2.5 px-3 font-semibold" style={{ color: '#4f86c6' }}>
                   {r.experimentId}
                 </td>
-                <td className="py-2.5 px-3 font-sans text-slate-200">
+                <td className="py-2.5 px-3 font-sans" style={{ color: '#f0f0f0' }}>
                   {r.scenario}
                 </td>
-                <td className="py-2.5 px-3 text-slate-300">
+                <td className="py-2.5 px-3" style={{ color: '#8c8c8c' }}>
                   {r.trafficMultiplier}×
                 </td>
-                <td className="py-2.5 px-3 text-slate-300">
+                <td className="py-2.5 px-3" style={{ color: '#8c8c8c' }}>
                   {typeof r.predictedCpu === 'number' ? `${r.predictedCpu.toFixed(2)} c` : '—'}
                 </td>
-                <td className="py-2.5 px-3 text-slate-200">
+                <td className="py-2.5 px-3" style={{ color: '#f0f0f0' }}>
                   {typeof r.actualCpu === 'number' ? `${r.actualCpu.toFixed(2)} c` : '—'}
                 </td>
                 <td className="py-2.5 px-3">
                   {r.predictionError ? (
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                      parseFloat(r.predictionError) < 10 
-                        ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/30' 
-                        : 'bg-amber-950/40 text-amber-300 border border-amber-500/30'
-                    }`}>
+                    <span
+                      className="px-1.5 py-0.5 rounded text-[10px]"
+                      style={
+                        parseFloat(r.predictionError) < 10
+                          ? { background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }
+                          : { background: '#2d2015', border: '1px solid #5c4020', color: '#d4a373' }
+                      }
+                    >
                       ±{r.predictionError}
                     </span>
                   ) : (
-                    <span className="text-slate-400">Model only</span>
+                    <span style={{ color: '#4d4d4d' }}>Model only</span>
                   )}
                 </td>
                 <td className="py-2.5 px-3">
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-blue-950/40 border border-blue-500/30 text-blue-300 font-sans">
-                    <CheckCircle2 className="w-3 h-3 text-blue-400" />
+                  <span
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-sans"
+                    style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', color: '#5a5a5a' }}
+                  >
                     {r.predictionStatus}
                   </span>
                 </td>
                 <td className="py-2.5 px-3">
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-sans ${
-                    r.executionStatus === 'MEASURED' 
-                      ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/30' 
-                      : 'bg-[#162238] text-slate-400 border border-[#1F2E45]'
-                  }`}>
-                    {r.executionStatus === 'MEASURED' ? 'Measured in Cluster' : 'Predicted Only'}
+                  <span
+                    className="px-1.5 py-0.5 rounded text-[10px] font-sans"
+                    style={
+                      r.executionStatus === 'MEASURED'
+                        ? { background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }
+                        : { background: '#1a1a1a', border: '1px solid #2a2a2a', color: '#5a5a5a' }
+                    }
+                  >
+                    {r.executionStatus === 'MEASURED' ? 'Measured' : 'Predicted Only'}
                   </span>
                 </td>
-                <td className="py-2.5 px-3 text-slate-400">
+                <td className="py-2.5 px-3" style={{ color: '#5a5a5a' }}>
                   {r.duration}
                 </td>
-                <td className="py-2.5 px-3 text-slate-400 text-[10px]">
+                <td className="py-2.5 px-3 text-[10px]" style={{ color: '#4d4d4d' }}>
                   {r.timestamp}
                 </td>
               </tr>

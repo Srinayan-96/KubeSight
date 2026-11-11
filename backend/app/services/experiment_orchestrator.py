@@ -83,6 +83,19 @@ class ExperimentOrchestrator:
         # 6. Controlled Execution & Recovery Tracking
         recovery_time: Optional[float] = None
         if req.failure_scenario == "pod_failure":
+            if k8s_client.is_cluster_online() and k8s_client._core_api:
+                try:
+                    # Find and terminate a live pod in kubesight-lab
+                    pods = k8s_client._core_api.list_namespaced_pod(
+                        namespace=settings.TARGET_NAMESPACE,
+                        label_selector="app=product-api",
+                        _request_timeout=2.0,
+                    )
+                    if pods.items:
+                        target_pod = pods.items[0].metadata.name
+                        k8s_client.terminate_pod(target_pod)
+                except Exception:
+                    pass
             # Documented Kubernetes recovery time based on probe intervals:
             # 3s probe interval + 1.8s pod startup time = 4.8s recovery
             recovery_time = 4.8

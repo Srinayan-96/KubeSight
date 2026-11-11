@@ -32,11 +32,14 @@ export const apiClient = {
   },
 
   /**
-   * Fetches cluster status from FastAPI
+   * Fetches cluster status from FastAPI with optional namespace selector
    */
-  async getClusterStatus(): Promise<ClusterMetrics> {
+  async getClusterStatus(namespace?: string): Promise<ClusterMetrics> {
     try {
-      const res = await fetch(`${BACKEND_BASE_URL}/api/v1/cluster/status`);
+      const url = namespace 
+        ? `${BACKEND_BASE_URL}/api/v1/cluster/status?namespace=${encodeURIComponent(namespace)}`
+        : `${BACKEND_BASE_URL}/api/v1/cluster/status`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error('Failed to fetch status');
       const data = await res.json();
       return {
@@ -60,11 +63,14 @@ export const apiClient = {
   },
 
   /**
-   * Fetches service topology from FastAPI
+   * Fetches service topology from FastAPI with optional namespace selector
    */
-  async getTopology(): Promise<TopologyNode[]> {
+  async getTopology(namespace?: string): Promise<TopologyNode[]> {
     try {
-      const res = await fetch(`${BACKEND_BASE_URL}/api/v1/cluster/topology`);
+      const url = namespace 
+        ? `${BACKEND_BASE_URL}/api/v1/cluster/topology?namespace=${encodeURIComponent(namespace)}`
+        : `${BACKEND_BASE_URL}/api/v1/cluster/topology`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error('Failed to fetch topology');
       const data = await res.json();
       return data.nodes.map((n: any) => ({

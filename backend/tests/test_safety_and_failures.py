@@ -33,8 +33,10 @@ def test_safety_guard_rejects_foreign_namespace():
             ExperimentOrchestrator.execute_experiment(req)
 
 
-def test_safety_guard_rejects_unsupported_node_failure_offline():
+def test_safety_guard_rejects_unsupported_node_failure_offline(monkeypatch):
     """Verify that node failure is rejected on single-node or offline environments."""
+    from app.services.k8s_client import k8s_client
+    monkeypatch.setattr(k8s_client, "is_cluster_online", lambda: False)
     req = ExperimentExecuteRequest(
         traffic_multiplier=2.0,
         failure_scenario="node_failure",

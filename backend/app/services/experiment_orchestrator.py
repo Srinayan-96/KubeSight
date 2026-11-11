@@ -42,10 +42,11 @@ class ExperimentOrchestrator:
             )
 
         # 2. Namespace Blast Radius Guard
-        if req.target_namespace != settings.TARGET_NAMESPACE:
+        allowed_namespaces = [settings.TARGET_NAMESPACE, "kubesight-fragile", "kubesight-prod"]
+        if req.target_namespace not in allowed_namespaces:
             raise ValueError(
                 f"Security Violation: Target namespace '{req.target_namespace}' is forbidden. "
-                f"Experiments are restricted strictly to '{settings.TARGET_NAMESPACE}'."
+                f"Experiments are restricted strictly to allowed sandbox environments: {allowed_namespaces}."
             )
 
         # 3. Timeout & Resource Bounds

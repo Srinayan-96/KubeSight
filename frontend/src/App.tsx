@@ -13,6 +13,7 @@ import { Activity, FlaskConical, Settings as SettingsIcon, CheckCircle, Radio } 
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>('overview');
+  const [selectedNamespace, setSelectedNamespace] = useState<string>('kubesight-prod');
   const [metrics, setMetrics] = useState<ClusterMetrics>(INITIAL_METRICS);
   const [topology, setTopology] = useState<TopologyNode[]>(INITIAL_TOPOLOGY);
   const [history, setHistory] = useState<ExperimentRecord[]>(INITIAL_HISTORY);
@@ -48,8 +49,8 @@ export function App() {
       setIsBackendConnected(isUp);
       if (isUp) {
         const [clusterStatus, topo, experiments, promSummary] = await Promise.all([
-          apiClient.getClusterStatus(),
-          apiClient.getTopology(),
+          apiClient.getClusterStatus(selectedNamespace),
+          apiClient.getTopology(selectedNamespace),
           apiClient.getExperiments(),
           apiClient.getMetricsSummary(),
         ]);
@@ -60,17 +61,17 @@ export function App() {
       }
     };
     syncBackend();
-    const interval = setInterval(syncBackend, 5000);
+    const interval = setInterval(syncBackend, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [selectedNamespace]);
 
   const handleRefreshTopology = async () => {
     const isUp = await apiClient.checkHealth();
     setIsBackendConnected(isUp);
     if (isUp) {
-      const topo = await apiClient.getTopology();
+      const topo = await apiClient.getTopology(selectedNamespace);
       setTopology(topo);
-      showToast('Topology synchronized with FastAPI service');
+      showToast(`Topology synchronized with ${selectedNamespace}`);
     } else {
       setTopology([...INITIAL_TOPOLOGY]);
       showToast('Topology state reset (Standalone Mode)');
@@ -93,7 +94,10 @@ export function App() {
 
   const handleExecuteExperiment = async (duration: number) => {
     try {
-      const record = await apiClient.executeExperiment(simParams, duration);
+      const record = await apiClient.executeExperiment({
+        ...simParams,
+        targetNamespace: selectedNamespace,
+      } as any, duration);
       setHistory(prev => [record, ...prev]);
       showToast(`Experiment ${record.experimentId} scheduled (${duration}s duration).`);
     } catch (err: any) {
@@ -138,22 +142,73 @@ export function App() {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top bar */}
+        {/* Top bar with environment switcher */}
         <div
-          className="flex items-center px-6 py-3 flex-shrink-0"
+          className="flex items-center justify-between px-6 py-2.5 flex-shrink-0"
           style={{
             background: '#0d0d0d',
             borderBottom: '1px solid #1f1f1f',
-            minHeight: 44,
+            minHeight: 46,
           }}
         >
-          <span className="text-[11px] uppercase tracking-widest mr-2" style={{ color: '#4d4d4d' }}>
-            KubeSight
-          </span>
-          <span className="text-[11px]" style={{ color: '#4d4d4d' }}>/</span>
-          <span className="ml-2 text-xs font-medium" style={{ color: '#8c8c8c' }}>
-            {PAGE_LABELS[activeTab] ?? activeTab}
-          </span>
+          <div className="flex items-center">
+            <span className="text-[11px] uppercase tracking-widest mr-2" style={{ color: '#4d4d4d' }}>
+              KubeSight
+            </span>
+            <span className="text-[11px]" style={{ color: '#4d4d4d' }}>/</span>
+            <span className="ml-2 text-xs font-medium" style={{ color: '#8c8c8c' }}>
+              {PAGE_LABELS[activeTab] ?? activeTab}
+            </span>
+          </div>
+
+          {/* Cluster Architecture Selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium" style={{ color: '#5a5a5a' }}>Active Cluster Target:</span>
+            <div className="flex items-center rounded p-0.5" style={{ background: '#141414', border: '1px solid #262626' }}>
+              <button
+                onClick={() => {
+                  setSelectedNamespace('kubesight-prod');
+                  showToast('Switched to Production-Ready Cluster (HA 3-Replica, HPA, PDB)');
+                }}
+                className="px-2.5 py-1 rounded text-xs font-medium transition-colors"
+                style={{
+                  background: selectedNamespace === 'kubesight-prod' ? '#152d1e' : 'transparent',
+                  color: selectedNamespace === 'kubesight-prod' ? '#6abf8a' : '#8c8c8c',
+                  border: selectedNamespace === 'kubesight-prod' ? '1px solid #205c3a' : '1px solid transparent',
+                }}
+              >
+                🛡️ Production Ready (HA)
+              </button>
+              <button
+                onClick={() => {
+                  setSelectedNamespace('kubesight-fragile');
+                  showToast('Switched to Fragile Cluster (1-Replica, 64MiB Limit, Anti-Pattern)');
+                }}
+                className="px-2.5 py-1 rounded text-xs font-medium transition-colors"
+                style={{
+                  background: selectedNamespace === 'kubesight-fragile' ? '#2d1515' : 'transparent',
+                  color: selectedNamespace === 'kubesight-fragile' ? '#e57373' : '#8c8c8c',
+                  border: selectedNamespace === 'kubesight-fragile' ? '1px solid #5c2020' : '1px solid transparent',
+                }}
+              >
+                ⚠️ Fragile (Vulnerable)
+              </button>
+              <button
+                onClick={() => {
+                  setSelectedNamespace('kubesight-lab');
+                  showToast('Switched to Standard Sandbox Lab');
+                }}
+                className="px-2.5 py-1 rounded text-xs font-medium transition-colors"
+                style={{
+                  background: selectedNamespace === 'kubesight-lab' ? '#1a1a1a' : 'transparent',
+                  color: selectedNamespace === 'kubesight-lab' ? '#4f86c6' : '#8c8c8c',
+                  border: selectedNamespace === 'kubesight-lab' ? '1px solid #2a2a2a' : '1px solid transparent',
+                }}
+              >
+                🧪 Sandbox Lab
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Scrollable content */}

@@ -35,5 +35,6 @@ class TopologyNode(BaseModel):
 
 class TopologyResponse(BaseModel):
     nodes: List[TopologyNode]
-    namespace: str
-    is_live: bool
+    namespace: str = "kubesight-lab"
+    is_live: bool = False
+    last_updated: str = ""

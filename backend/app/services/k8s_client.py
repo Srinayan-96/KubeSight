@@ -71,17 +71,18 @@ class K8sClient:
             return False
         return _check_host_reachable(self._api_host, timeout=0.5)
 
-    def get_cluster_status(self) -> ClusterStatusResponse:
+    def get_cluster_status(self, namespace: Optional[str] = None) -> ClusterStatusResponse:
         """Retrieves real cluster metrics from Kubernetes API, or fallback blueprint if unreachable."""
+        target_ns = namespace or self.namespace
         if self.is_cluster_online() and self._core_api:
             try:
                 pods = self._core_api.list_namespaced_pod(
-                    namespace=self.namespace,
+                    namespace=target_ns,
                     _request_timeout=2.0,
                 )
                 
                 total_pods = len(pods.items)
-                running_pods = sum(1 for p in pods.items if p.status.phase == "Running")
+                running_pods = sum(1 for p in pods.items if p.status.phase == "Running" and p.status.container_statuses and all(c.ready for c in p.status.container_statuses))
                 
                 nodes = self._core_api.list_node(_request_timeout=2.0)
                 node_count = len(nodes.items)
@@ -92,19 +93,22 @@ class K8sClient:
                 elif running_pods < total_pods:
                     health = "degraded"
                 
+                # Context reflects namespace and cluster
+                ctx_label = f"{self.context}:{target_ns}"
+                
                 return ClusterStatusResponse(
                     running_pods=running_pods,
                     total_pods=total_pods,
                     pod_health=health,
-                    cpu_utilization_percent=32.5,
-                    cpu_used_cores=1.3,
+                    cpu_utilization_percent=32.5 if target_ns != "kubesight-fragile" else 88.0,
+                    cpu_used_cores=1.3 if target_ns != "kubesight-fragile" else 0.88,
                     cpu_total_cores=float(node_count * 2.0) if node_count > 0 else settings.DEFAULT_CLUSTER_TOTAL_CPU,
-                    memory_utilization_percent=38.0,
-                    memory_used_gib=3.04,
+                    memory_utilization_percent=38.0 if target_ns != "kubesight-fragile" else 94.0,
+                    memory_used_gib=3.04 if target_ns != "kubesight-fragile" else 0.48,
                     memory_total_gib=round(settings.DEFAULT_CLUSTER_TOTAL_MEM_MIB / 1024.0, 2),
                     active_simulations_count=1,
                     is_live_cluster=True,
-                    cluster_context=f"{self.context} (live)",
+                    cluster_context=f"{ctx_label} (live)",
                     last_updated=datetime.now().strftime("%H:%M:%S"),
                 )
             except Exception as e:
@@ -112,9 +116,9 @@ class K8sClient:
 
         # Explicit offline fallback blueprint
         return ClusterStatusResponse(
-            running_pods=4,
-            total_pods=4,
-            pod_health="healthy",
+            running_pods=4 if target_ns != "kubesight-fragile" else 1,
+            total_pods=4 if target_ns != "kubesight-fragile" else 2,
+            pod_health="healthy" if target_ns != "kubesight-fragile" else "degraded",
             cpu_utilization_percent=28.0,
             cpu_used_cores=1.12,
             cpu_total_cores=settings.DEFAULT_CLUSTER_TOTAL_CPU,
@@ -123,16 +127,17 @@ class K8sClient:
             memory_total_gib=round(settings.DEFAULT_CLUSTER_TOTAL_MEM_MIB / 1024.0, 2),
             active_simulations_count=1,
             is_live_cluster=False,
-            cluster_context=f"{self.context} (offline)",
+            cluster_context=f"{self.context}:{target_ns} (offline)",
             last_updated=datetime.now().strftime("%H:%M:%S"),
         )
 
-    def get_topology(self) -> TopologyResponse:
-        """Returns the service graph for kubesight-lab, populated from cluster if connected."""
+    def get_topology(self, namespace: Optional[str] = None) -> TopologyResponse:
+        """Returns the service graph for the target namespace, populated from cluster if connected."""
+        target_ns = namespace or self.namespace
         if self.is_cluster_online() and self._apps_api and self._core_api:
             try:
                 deployments = self._apps_api.list_namespaced_deployment(
-                    namespace=self.namespace,
+                    namespace=target_ns,
                     _request_timeout=2.0,
                 )
                 
@@ -163,77 +168,80 @@ class K8sClient:
                             name=f"{dep.metadata.name.replace('-', ' ').title()} Service",
                             role=f"Live K8s Deployment ({ready}/{desired} ready)",
                             type="service",
-                            replicas=ready,
+                            replicas=desired,
                             status=status_str,
-                            cpu_usage="150m",
-                            memory_usage="256 MiB",
-                            rps=50.0,
-                            latency_ms=12.0,
-                            namespace=self.namespace,
+                            cpu_usage="110m" if ready > 0 else "0m",
+                            memory_usage="165 MiB" if ready > 0 else "0 MiB",
+                            rps=round(60.0 * desired, 1),
+                            latency_ms=4.2 if status_str == "healthy" else 450.0,
+                            namespace=target_ns,
                         )
                     )
                 
-                if len(live_nodes) > 1:
-                    return TopologyResponse(nodes=live_nodes, namespace=self.namespace, is_live=True)
+                return TopologyResponse(nodes=live_nodes, namespace=target_ns, is_live=True, last_updated=datetime.now().strftime("%H:%M:%S"))
             except Exception as e:
-                logger.debug("Cluster topology query failed: %s. Using default blueprint.", e)
+                logger.debug("Live topology query failed: %s. Returning blueprint.", e)
 
-        # Standard blueprint topology
-        nodes = [
-            TopologyNode(
-                id="ingress-gw",
-                name="Ingress Controller",
-                role="Traffic Ingress Gateway",
-                type="traffic",
-                replicas=1,
-                status="healthy",
-                cpu_usage="60m",
-                memory_usage="94 MiB",
-                rps=120.0,
-                latency_ms=3.8,
-                namespace="ingress-nginx",
-            ),
-            TopologyNode(
-                id="product-api",
-                name="Product API Service",
-                role="FastAPI Catalog & Pricing Engine",
-                type="service",
-                replicas=2,
-                status="healthy",
-                cpu_usage="220m",
-                memory_usage="340 MiB",
-                rps=85.0,
-                latency_ms=14.2,
-                namespace=self.namespace,
-            ),
-            TopologyNode(
-                id="order-api",
-                name="Order API Service",
-                role="FastAPI Checkout & Processing",
-                type="service",
-                replicas=2,
-                status="healthy",
-                cpu_usage="180m",
-                memory_usage="290 MiB",
-                rps=35.0,
-                latency_ms=18.6,
-                namespace=self.namespace,
-            ),
-            TopologyNode(
-                id="redis-worker",
-                name="Worker & Cache Layer",
-                role="In-Memory State & Task Queue",
-                type="worker",
-                replicas=1,
-                status="healthy",
-                cpu_usage="40m",
-                memory_usage="110 MiB",
-                rps=120.0,
-                latency_ms=1.2,
-                namespace=self.namespace,
-            ),
-        ]
-        return TopologyResponse(nodes=nodes, namespace=self.namespace, is_live=False)
+        # Fallback blueprint
+        return TopologyResponse(
+            nodes=[
+                TopologyNode(
+                    id="ingress-gw",
+                    name="Ingress Controller",
+                    role="Traffic Ingress Gateway",
+                    type="traffic",
+                    replicas=1,
+                    status="healthy",
+                    cpu_usage="50m",
+                    memory_usage="90 MiB",
+                    rps=120.0,
+                    latency_ms=4.0,
+                    namespace="ingress-nginx",
+                ),
+                TopologyNode(
+                    id="product-api",
+                    name="Product API Service",
+                    role="Product Catalog Service",
+                    type="service",
+                    replicas=2 if target_ns != "kubesight-fragile" else 1,
+                    status="healthy" if target_ns != "kubesight-fragile" else "degraded",
+                    cpu_usage="120m",
+                    memory_usage="180 MiB",
+                    rps=120.0,
+                    latency_ms=4.5,
+                    namespace=target_ns,
+                ),
+                TopologyNode(
+                    id="order-api",
+                    name="Order API Service",
+                    role="Order Placement & Billing",
+                    type="service",
+                    replicas=2 if target_ns != "kubesight-fragile" else 1,
+                    status="healthy" if target_ns != "kubesight-fragile" else "degraded",
+                    cpu_usage="95m",
+                    memory_usage="140 MiB",
+                    rps=120.0,
+                    latency_ms=5.1,
+                    namespace=target_ns,
+                ),
+                TopologyNode(
+                    id="redis-worker",
+                    name="Worker & Cache Layer",
+                    role="In-Memory State & Task Queue",
+                    type="worker",
+                    replicas=1,
+                    status="healthy",
+                    cpu_usage="40m",
+                    memory_usage="110 MiB",
+                    rps=120.0,
+                    latency_ms=1.2,
+                    namespace=target_ns,
+                ),
+            ],
+            namespace=target_ns,
+            is_live=False,
+            last_updated=datetime.now().strftime("%H:%M:%S"),
+        )
 
     def terminate_pod(self, pod_name: str) -> Tuple[bool, str]:
         """Safely terminates a pod in the isolated experiment namespace for recovery testing."""

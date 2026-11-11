@@ -1,0 +1,185 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubesight-fragile
+  labels:
+    environment: fragile
+    architecture: vulnerable-anti-pattern
+    app.kubernetes.io/part-of: kubesight
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: fragile-quota
+  namespace: kubesight-fragile
+spec:
+  hard:
+    limits.cpu: "1"
+    limits.memory: "512Mi"
+    pods: "4"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: product-api-config
+  namespace: kubesight-fragile
+data:
+  SERVICE_NAME: "product-api"
+  PORT: "8001"
+  LOG_LEVEL: "INFO"
+  MAX_CPU_DURATION_SECONDS: "30.0"
+  MAX_MEMORY_ALLOCATION_MIB: "256"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-api-config
+  namespace: kubesight-fragile
+data:
+  SERVICE_NAME: "order-api"
+  PORT: "8002"
+  PRODUCT_API_URL: "http://product-api.kubesight-fragile.svc.cluster.local:8001"
+  LOG_LEVEL: "INFO"
+  MAX_CPU_DURATION_SECONDS: "30.0"
+  MAX_MEMORY_ALLOCATION_MIB: "256"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-api
+  namespace: kubesight-fragile
+  labels:
+    app: product-api
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8001
+      targetPort: 8001
+  selector:
+    app: product-api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-api
+  namespace: kubesight-fragile
+  labels:
+    app: order-api
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8002
+      targetPort: 8002
+  selector:
+    app: order-api
+---
+# ANTI-PATTERN 1: Single Replica (No Redundancy)
+# ANTI-PATTERN 2: Starved Memory Limit (64MiB -> Immediate OOMKilled under load)
+# ANTI-PATTERN 3: Aggressive 1s timeout probes (Causes false-positive crash loops)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-api
+  namespace: kubesight-fragile
+  labels:
+    app: product-api
+    tier: service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: product-api
+  template:
+    metadata:
+      labels:
+        app: product-api
+        tier: service
+    spec:
+      containers:
+        - name: product-api
+          image: kubesight/product-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+              name: http
+          envFrom:
+            - configMapRef:
+                name: product-api-config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 1
+            periodSeconds: 3
+            timeoutSeconds: 1
+            failureThreshold: 1
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8001
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-api
+  namespace: kubesight-fragile
+  labels:
+    app: order-api
+    tier: service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-api
+  template:
+    metadata:
+      labels:
+        app: order-api
+        tier: service
+    spec:
+      containers:
+        - name: order-api
+          image: kubesight/order-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8002
+              name: http
+          envFrom:
+            - configMapRef:
+                name: order-api-config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 1
+            periodSeconds: 3
+            timeoutSeconds: 1
+            failureThreshold: 1
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8002
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 1

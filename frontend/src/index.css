@@ -13,7 +13,7 @@
 body {
   margin: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #08090d;
+  background-color: #0b0d13;
   color: #f1f5f9;
   overflow-x: hidden;
   font-size: 13px;
@@ -21,108 +21,105 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Ambient warm orange background spotlight */
-.buildly-bg {
-  background: 
-    radial-gradient(1000px 500px at 50% -50px, rgba(249, 115, 22, 0.12), transparent),
-    radial-gradient(600px 400px at 80% 20%, rgba(217, 119, 6, 0.05), transparent),
-    #08090d;
+/* Grounded Enterprise Dark Background */
+.console-bg {
+  background-color: #0b0d13;
+  background-image: 
+    radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.04) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.03) 0px, transparent 50%);
 }
 
-/* Glassmorphism SaaS Cards */
-.buildly-card {
-  background: rgba(16, 18, 25, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 16px;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+/* Clean Enterprise Cards */
+.console-card {
+  background: #12151f;
+  border: 1px solid #1e2433;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.buildly-card:hover {
-  border-color: rgba(249, 115, 22, 0.25);
+.console-card:hover {
+  border-color: #2b3347;
 }
 
-/* Glowing Orange Action Pill */
-.btn-buildly-primary {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #d97706 100%);
+/* High-Precision Primary Action Button */
+.btn-console-primary {
+  background: #2563eb;
   color: #ffffff;
-  font-weight: 600;
-  border-radius: 9999px;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 4px 20px -2px rgba(249, 115, 22, 0.35);
-  transition: all 0.2s ease;
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: all 0.15s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
 }
 
-.btn-buildly-primary:hover {
-  box-shadow: 0 6px 25px 0 rgba(249, 115, 22, 0.5);
-  transform: translateY(-1px);
+.btn-console-primary:hover {
+  background: #1d4ed8;
 }
 
-.btn-buildly-primary:active {
-  transform: translateY(0);
+.btn-console-primary:active {
+  background: #1e40af;
 }
 
-/* Ghost Pill Button */
-.btn-buildly-ghost {
-  background: rgba(255, 255, 255, 0.04);
+/* Secondary Button */
+.btn-console-secondary {
+  background: #1a1e2b;
   color: #cbd5e1;
   font-weight: 500;
-  border-radius: 9999px;
-  padding: 0.45rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: all 0.2s ease;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #2a3144;
+  transition: all 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
 
-.btn-buildly-ghost:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
+.btn-console-secondary:hover {
+  background: #222838;
+  border-color: #38425c;
   color: #ffffff;
 }
 
-/* Custom Scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #08090d; }
-::-webkit-scrollbar-thumb { background: #1e2230; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #2d3348; }
+::-webkit-scrollbar-track { background: #0b0d13; }
+::-webkit-scrollbar-thumb { background: #1f2535; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #2d354a; }
 
-/* Orange Glow Range Slider */
+/* Range Slider */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  background: #1c1f2e;
-  border-radius: 9999px;
-  height: 6px;
+  background: #1e2433;
+  border-radius: 6px;
+  height: 5px;
   outline: none;
   cursor: pointer;
 }
 
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #f97316;
+  background: #3b82f6;
   cursor: pointer;
-  border: 2px solid #08090d;
-  box-shadow: 0 0 10px rgba(249, 115, 22, 0.7);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  border: 2px solid #0b0d13;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-  box-shadow: 0 0 16px rgba(249, 115, 22, 0.9);
+  transform: scale(1.1);
+  background: #60a5fa;
 }
 
 input[type="radio"] {
-  accent-color: #f97316;
+  accent-color: #3b82f6;
 }

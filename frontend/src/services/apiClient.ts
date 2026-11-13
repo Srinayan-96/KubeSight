@@ -34,6 +34,22 @@ export const apiClient = {
   },
 
   /**
+   * Fetches real live pods from the active Kubernetes control plane
+   */
+  async getLivePods(namespace?: string): Promise<import('../types').LivePodRecord[]> {
+    try {
+      const url = namespace 
+        ? `${BACKEND_BASE_URL}/api/v1/cluster/pods?namespace=${encodeURIComponent(namespace)}`
+        : `${BACKEND_BASE_URL}/api/v1/cluster/pods`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      return await res.json();
+    } catch {
+      return [];
+    }
+  },
+
+  /**
    * Fetches cluster status from FastAPI with optional namespace selector
    */
   async getClusterStatus(namespace?: string): Promise<ClusterMetrics> {

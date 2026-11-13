@@ -16,6 +16,17 @@ export interface ClusterMetrics {
   lastUpdated: string;
 }
 
+export interface LivePodRecord {
+  name: string;
+  namespace: string;
+  phase: string;
+  ready: boolean;
+  restarts: number;
+  ip: string;
+  node: string;
+  created_at: string;
+}
+
 export type ServiceNodeType = 'traffic' | 'service' | 'storage' | 'worker';
 
 export interface TopologyNode {

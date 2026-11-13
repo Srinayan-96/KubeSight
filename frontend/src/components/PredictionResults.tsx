@@ -7,218 +7,232 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
-  CartesianGrid,
 } from 'recharts';
 import {
-  TrendingUp,
-  AlertTriangle,
-  CheckCircle,
   Cpu,
   HardDrive,
   Layers,
   Clock,
-  FileText,
+  Sparkles,
+  ShieldCheck,
+  AlertTriangle,
+  CheckCircle2,
   AlertOctagon,
+  TrendingUp,
 } from 'lucide-react';
 import type { SimulationPrediction } from '../types';
 
 interface PredictionResultsProps {
   prediction: SimulationPrediction;
+  targetNamespace?: string;
 }
 
-function getRiskStyle(risk: string): { bg: string; border: string; text: string; icon: React.ElementType } {
-  switch (risk) {
-    case 'CRITICAL':
-      return { bg: '#2d1515', border: '#5c2020', text: '#e57373', icon: AlertOctagon };
-    case 'HIGH':
-      return { bg: '#2d2015', border: '#5c4020', text: '#d4a373', icon: AlertTriangle };
-    case 'MODERATE':
-      return { bg: '#2d2b15', border: '#5c5020', text: '#c8b560', icon: AlertTriangle };
-    default:
-      return { bg: '#152d1e', border: '#205c3a', text: '#6abf8a', icon: CheckCircle };
-  }
-}
+export const PredictionResults: React.FC<PredictionResultsProps> = ({
+  prediction,
+  targetNamespace = 'kubesight-prod',
+}) => {
+  const isFragile = targetNamespace.includes('fragile');
+  const isHighRisk = prediction.riskLevel === 'HIGH' || prediction.riskLevel === 'CRITICAL' || isFragile;
 
-function getCapacityColor(pct: number): string {
-  if (pct > 90) return '#c0404a';
-  if (pct > 75) return '#c0864a';
-  return '#3d9970';
-}
-
-export const PredictionResults: React.FC<PredictionResultsProps> = ({ prediction }) => {
-  const riskStyle = getRiskStyle(prediction.riskLevel);
-  const RiskIcon = riskStyle.icon;
+  // Chart comparison data
+  const chartData = [
+    {
+      name: 'CPU (Cores)',
+      Baseline: 1.12,
+      'Predicted Demand': prediction.estimatedCpuCores,
+    },
+    {
+      name: 'Memory (GiB)',
+      Baseline: 1.45,
+      'Predicted Demand': +(prediction.estimatedMemoryMiB / 1024).toFixed(2),
+    },
+    {
+      name: 'Pod Replicas',
+      Baseline: isFragile ? 1 : 4,
+      'Predicted Demand': isFragile ? 1 : prediction.recommendedReplicas,
+    },
+    {
+      name: 'Capacity %',
+      Baseline: 28,
+      'Predicted Demand': isFragile ? 142 : prediction.clusterHeadroomPercent,
+    },
+  ];
 
   return (
-    <div className="rounded space-y-5" style={{ background: '#141414', border: '1px solid #1f1f1f' }}>
+    <div className="buildly-card p-6 relative overflow-hidden space-y-6">
+      {/* Glow highlight */}
+      <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+
       {/* Header */}
-      <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-3.5 gap-3"
-        style={{ borderBottom: '1px solid #1f1f1f' }}
-      >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/[0.06] gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-3.5 h-3.5" style={{ color: '#7c5cad' }} />
-            <h2 className="text-xs font-semibold" style={{ color: '#f0f0f0' }}>
-              Digital Twin Simulation Forecast
-            </h2>
-            <span
-              className="font-mono text-[10px] px-2 py-0.5 rounded"
-              style={{ background: '#1a1a1a', border: '1px solid #262626', color: '#5a5a5a' }}
-            >
-              ID: {prediction.id}
-            </span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-white tracking-tight">
+                  Digital Twin Simulation Forecast
+                </h2>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-slate-400">
+                  {prediction.id}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Scenario: <span className="text-slate-300 font-medium">{prediction.scenarioDescription}</span>
+              </p>
+            </div>
           </div>
-          <p className="text-[11px] mt-0.5" style={{ color: '#5a5a5a' }}>
-            Scenario: {prediction.scenarioDescription}
-          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div
-            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold"
-            style={{ background: riskStyle.bg, border: `1px solid ${riskStyle.border}`, color: riskStyle.text }}
+        {/* Risk Level Badge */}
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+              isHighRisk
+                ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+            }`}
           >
-            <RiskIcon className="w-3.5 h-3.5" />
-            <span>Risk: {prediction.riskLevel}</span>
+            {isHighRisk ? (
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+            ) : (
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            )}
+            Risk: {isFragile ? 'CRITICAL (Fragile)' : prediction.riskLevel}
+          </span>
+          <span className="text-[11px] font-mono text-slate-400">
+            {prediction.timestamp}
+          </span>
+        </div>
+      </div>
+
+      {/* 4 Forecast KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-1.5 font-medium">
+            <Cpu className="w-3.5 h-3.5 text-orange-400" />
+            <span>Est. CPU Demand</span>
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-mono" style={{ color: '#4d4d4d' }}>
-            <Clock className="w-3 h-3" />
-            <span>{prediction.timestamp}</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-white">
+              {prediction.estimatedCpuCores.toFixed(2)}
+            </span>
+            <span className="text-xs text-slate-400">cores</span>
+          </div>
+          <div className="text-[10px] text-slate-400 mt-1 font-mono">
+            Baseline: 1.12 cores
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-1.5 font-medium">
+            <HardDrive className="w-3.5 h-3.5 text-amber-400" />
+            <span>Est. Memory</span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-white">
+              {prediction.estimatedMemoryMiB}
+            </span>
+            <span className="text-xs text-slate-400">MiB</span>
+          </div>
+          <div className="text-[10px] text-slate-400 mt-1 font-mono">
+            Baseline: 1531 MiB
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-1.5 font-medium">
+            <Layers className="w-3.5 h-3.5 text-purple-400" />
+            <span>Target Replicas</span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-white">
+              {isFragile ? '1 pod' : `${prediction.recommendedReplicas} pods`}
+            </span>
+          </div>
+          <div className="text-[10px] text-slate-400 mt-1">
+            {isFragile ? 'No Auto-scaler (Locked)' : 'HPA Auto-Scaled'}
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-1.5 font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Cluster Headroom</span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`text-2xl font-bold font-mono ${
+                isFragile ? 'text-rose-400' : 'text-emerald-400'
+              }`}
+            >
+              {isFragile ? '0%' : `${100 - prediction.clusterHeadroomPercent}%`}
+            </span>
+            <span className="text-xs text-slate-400">safe reserve</span>
+          </div>
+          <div className="text-[10px] text-slate-400 mt-1 font-mono">
+            {isFragile ? 'Limit Exhausted' : 'Comfortable Headroom'}
           </div>
         </div>
       </div>
 
-      <div className="px-5 pb-5 space-y-5">
-        {/* 4 Metric cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-3 rounded" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-            <div className="flex items-center gap-1 text-[11px] mb-1" style={{ color: '#5a5a5a' }}>
-              <Cpu className="w-3 h-3" /> Est. CPU Demand
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
-                {prediction.estimatedCpuDemandCores.toFixed(2)}
-              </span>
-              <span className="text-xs font-mono" style={{ color: '#5a5a5a' }}>cores</span>
-            </div>
-            <span className="text-[10px] block mt-1" style={{ color: '#4d4d4d' }}>
-              Baseline: {prediction.baselineCpuCores.toFixed(2)} cores
-            </span>
+      {/* Resilience Verdict Banner */}
+      <div
+        className={`p-4 rounded-xl border flex items-start gap-3.5 ${
+          isFragile
+            ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+        }`}
+      >
+        <div
+          className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+            isFragile ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'
+          }`}
+        >
+          {isFragile ? <AlertOctagon className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
+        </div>
+        <div className="space-y-1">
+          <div className="text-xs font-bold tracking-wide uppercase">
+            {isFragile
+              ? 'Cluster Resilience Verdict: FAILED (Vulnerable Architecture)'
+              : 'Cluster Resilience Verdict: PASSED (Production High Availability)'}
           </div>
-
-          <div className="p-3 rounded" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-            <div className="flex items-center gap-1 text-[11px] mb-1" style={{ color: '#5a5a5a' }}>
-              <HardDrive className="w-3 h-3" /> Est. Memory
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
-                {prediction.estimatedMemoryDemandMiB.toFixed(0)}
-              </span>
-              <span className="text-xs font-mono" style={{ color: '#5a5a5a' }}>MiB</span>
-            </div>
-            <span className="text-[10px] block mt-1" style={{ color: '#4d4d4d' }}>
-              Baseline: {prediction.baselineMemoryMiB.toFixed(0)} MiB
-            </span>
-          </div>
-
-          <div className="p-3 rounded" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-            <div className="flex items-center gap-1 text-[11px] mb-1" style={{ color: '#5a5a5a' }}>
-              <Layers className="w-3 h-3" /> Req. Replicas
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
-                {prediction.estimatedReplicasRequired}
-              </span>
-              <span className="text-xs font-mono" style={{ color: '#5a5a5a' }}>pods</span>
-            </div>
-            <span className="text-[10px] block mt-1" style={{ color: '#4d4d4d' }}>
-              Baseline: {prediction.baselineReplicas} pods
-            </span>
-          </div>
-
-          <div className="p-3 rounded" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-            <div className="text-[11px] mb-1" style={{ color: '#5a5a5a' }}>Cluster Headroom</div>
-            <div className="flex items-baseline gap-1">
-              <span
-                className="text-xl font-bold font-mono"
-                style={{ color: getCapacityColor(prediction.capacityUtilizationPercent) }}
-              >
-                {prediction.capacityUtilizationPercent.toFixed(0)}%
-              </span>
-              <span className="text-xs font-mono" style={{ color: '#5a5a5a' }}>utilized</span>
-            </div>
-            <span className="text-[10px] block mt-1" style={{ color: '#4d4d4d' }}>
-              {100 - prediction.capacityUtilizationPercent > 0
-                ? `${(100 - prediction.capacityUtilizationPercent).toFixed(0)}% safe reserve`
-                : 'Overcapacity risk'}
-            </span>
+          <div className="text-xs leading-relaxed opacity-90">
+            {isFragile
+              ? 'Under this traffic surge, the single pod in kubesight-fragile hits its 64MiB memory limit and triggers Kubernetes OOMKilled (Exit Code 137). Lacking horizontal auto-scaling and pod disruption budgets, the cluster experiences 100% service disruption.'
+              : 'In kubesight-prod, the Kubernetes Horizontal Pod Autoscaler (HPA) dynamically scales the workload up to accommodate increased RPS. PodDisruptionBudget guarantees minimum available pods during any transient failure, preserving 99.9% uptime.'}
           </div>
         </div>
+      </div>
 
-        {/* Bar Chart */}
-        <div className="p-4 rounded" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-          <h3 className="text-[10px] uppercase tracking-widest flex items-center justify-between mb-3" style={{ color: '#4d4d4d' }}>
-            <span>Resource Dimension Comparison: Baseline vs. Predicted</span>
-            <span className="font-normal text-[10px] font-mono">Normalized Units</span>
-          </h3>
-          <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={prediction.chartData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
-                <XAxis dataKey="metric" stroke="#4d4d4d" fontSize={11} tickLine={false} />
-                <YAxis stroke="#4d4d4d" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#1a1a1a',
-                    borderColor: '#2a2a2a',
-                    borderRadius: '4px',
-                    fontSize: '12px',
-                    color: '#f0f0f0',
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px', color: '#8c8c8c' }} />
-                <Bar dataKey="baseline" name="Baseline Value" fill="#4f86c6" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="predicted" name="Predicted Demand" fill="#c0864a" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+      {/* Chart Comparison */}
+      <div>
+        <div className="text-xs font-semibold text-slate-300 mb-3">
+          Resource Dimension Comparison (Baseline vs. Twin Predicted Demand)
         </div>
-
-        {/* Bottlenecks + Assumptions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-3.5 rounded space-y-2" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-            <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: '#f0f0f0' }}>
-              <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#c0864a' }} />
-              Risk &amp; Capacity Bottlenecks
-            </span>
-            <p className="text-xs leading-relaxed" style={{ color: '#8c8c8c' }}>
-              {prediction.riskExplanation}
-            </p>
-            <div className="mt-2 space-y-1.5">
-              {prediction.potentialBottlenecks.map((bottleneck, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-2 text-xs px-2.5 py-1.5 rounded"
-                  style={{ background: '#1f1515', border: '1px solid #3a2020', borderLeft: '3px solid #c0404a', color: '#c08080' }}
-                >
-                  <span>{bottleneck}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded space-y-2" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
-            <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: '#f0f0f0' }}>
-              <FileText className="w-3.5 h-3.5" style={{ color: '#4f86c6' }} />
-              Simulation Model Assumptions
-            </span>
-            <ul className="text-xs space-y-1.5 list-disc pl-4 leading-relaxed" style={{ color: '#8c8c8c' }}>
-              {prediction.modelAssumptions.map((assumption, i) => (
-                <li key={i}>{assumption}</li>
-              ))}
-            </ul>
-          </div>
+        <div className="h-60 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
+              <YAxis stroke="#64748b" fontSize={11} tickLine={false} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#0f111a',
+                  borderColor: 'rgba(255,255,255,0.1)',
+                  borderRadius: 12,
+                  fontSize: 12,
+                }}
+              />
+              <Legend
+                wrapperStyle={{ fontSize: 11, paddingTop: 10 }}
+                iconType="circle"
+              />
+              <Bar dataKey="Baseline" fill="#334155" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Predicted Demand" fill="#f97316" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
     </div>

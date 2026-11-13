@@ -13,7 +13,7 @@
 
 **KubeSight** is a **Kubernetes Digital Twin and "What-If" Capacity Simulator**.
 
-### The Core Problem It Solves   
+### The Core Problem It Solves   10
 In production cloud environments, answering simple capacity questions is risky:
 - *"What happens if our Black Friday traffic surges by 3.5×?"*
 - *"Will our microservices hit CPU limits or get OOM-killed (Out-Of-Memory)?"*

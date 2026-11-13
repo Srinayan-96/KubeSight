@@ -1,5 +1,5 @@
 import React from 'react';
-import { History } from 'lucide-react';
+import { History, CheckCircle2, AlertTriangle, ArrowUpRight, TrendingUp } from 'lucide-react';
 import type { ExperimentRecord } from '../types';
 
 interface ComparisonTableProps {
@@ -8,123 +8,104 @@ interface ComparisonTableProps {
 
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({ records }) => {
   return (
-    <div className="rounded space-y-4" style={{ background: '#141414', border: '1px solid #1f1f1f' }}>
+    <div className="buildly-card p-6 relative overflow-hidden space-y-4">
       {/* Header */}
-      <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-3.5 gap-2"
-        style={{ borderBottom: '1px solid #1f1f1f' }}
-      >
-        <div>
-          <h2 className="text-xs font-semibold flex items-center gap-2" style={{ color: '#f0f0f0' }}>
-            <History className="w-3.5 h-3.5" style={{ color: '#4f86c6' }} />
-            Experiment History &amp; Prediction vs. Actual Accuracy
-          </h2>
-          <p className="text-[11px] mt-0.5" style={{ color: '#5a5a5a' }}>
-            Historical validation comparing Digital Twin forecasts with real Kubernetes measurements
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/[0.06] gap-2">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+            <History className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-white tracking-tight">
+              Experiment History &amp; Twin Accuracy Validation
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              Comparing Digital Twin forecasts against real Kubernetes telemetry
+            </p>
+          </div>
         </div>
-        <div
-          className="text-[11px] font-mono px-2.5 py-1 rounded"
-          style={{ background: '#111', border: '1px solid #1f1f1f', color: '#5a5a5a' }}
-        >
-          MAPE = <span style={{ color: '#4f86c6' }}>|Actual − Predicted| / Actual × 100%</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-300">
+            Accuracy Formula: <span className="text-orange-400 font-semibold">100% − MAPE</span>
+          </span>
         </div>
       </div>
 
-      <div className="overflow-x-auto px-5 pb-5">
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr style={{ borderBottom: '1px solid #1f1f1f' }}>
-              {[
-                'Experiment ID',
-                'Scenario',
-                'Traffic',
-                'Pred. CPU',
-                'Act. CPU',
-                'Forecast Error',
-                'Status',
-                'Execution',
-                'Duration',
-                'Timestamp',
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="pb-2.5 px-3 text-[10px] uppercase tracking-widest font-medium"
-                  style={{ color: '#4d4d4d' }}
-                >
-                  {h}
-                </th>
-              ))}
+            <tr className="border-b border-white/[0.06] text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
+              <th className="pb-3 px-3">Run ID</th>
+              <th className="pb-3 px-3">Scenario</th>
+              <th className="pb-3 px-3">Traffic</th>
+              <th className="pb-3 px-3">Twin Pred.</th>
+              <th className="pb-3 px-3">Act. Measured</th>
+              <th className="pb-3 px-3">Forecast Error</th>
+              <th className="pb-3 px-3">Result</th>
+              <th className="pb-3 px-3">Timestamp</th>
             </tr>
           </thead>
-          <tbody className="font-mono">
-            {records.map((r) => (
-              <tr
-                key={r.experimentId}
-                className="transition-colors"
-                style={{ borderBottom: '1px solid #1a1a1a' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#161616'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'; }}
-              >
-                <td className="py-2.5 px-3 font-semibold" style={{ color: '#4f86c6' }}>
-                  {r.experimentId}
-                </td>
-                <td className="py-2.5 px-3 font-sans" style={{ color: '#f0f0f0' }}>
-                  {r.scenario}
-                </td>
-                <td className="py-2.5 px-3" style={{ color: '#8c8c8c' }}>
-                  {r.trafficMultiplier}×
-                </td>
-                <td className="py-2.5 px-3" style={{ color: '#8c8c8c' }}>
-                  {typeof r.predictedCpu === 'number' ? `${r.predictedCpu.toFixed(2)} c` : '—'}
-                </td>
-                <td className="py-2.5 px-3" style={{ color: '#f0f0f0' }}>
-                  {typeof r.actualCpu === 'number' ? `${r.actualCpu.toFixed(2)} c` : '—'}
-                </td>
-                <td className="py-2.5 px-3">
-                  {r.predictionError ? (
+          <tbody className="divide-y divide-white/[0.04] font-mono">
+            {records.map((r) => {
+              const errorNum = r.predictionError ? parseFloat(r.predictionError) : null;
+              const isAccurate = errorNum !== null && errorNum < 5.0;
+
+              return (
+                <tr
+                  key={r.experimentId}
+                  className="hover:bg-white/[0.02] transition-colors"
+                >
+                  <td className="py-3 px-3 font-semibold text-orange-400">
+                    {r.experimentId}
+                  </td>
+                  <td className="py-3 px-3 font-sans font-medium text-white">
+                    {r.scenario}
+                  </td>
+                  <td className="py-3 px-3 text-slate-400">
+                    {r.trafficMultiplier}×
+                  </td>
+                  <td className="py-3 px-3 text-slate-300">
+                    {typeof r.predictedCpu === 'number'
+                      ? `${r.predictedCpu.toFixed(2)} c`
+                      : '—'}
+                  </td>
+                  <td className="py-3 px-3 text-white font-semibold">
+                    {typeof r.actualCpu === 'number'
+                      ? `${r.actualCpu.toFixed(2)} c`
+                      : '—'}
+                  </td>
+                  <td className="py-3 px-3">
+                    {r.predictionError ? (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          isAccurate
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3 h-3" />±{r.predictionError}
+                      </span>
+                    ) : (
+                      <span className="text-slate-500 font-sans text-[11px]">Twin Model</span>
+                    )}
+                  </td>
+                  <td className="py-3 px-3">
                     <span
-                      className="px-1.5 py-0.5 rounded text-[10px]"
-                      style={
-                        parseFloat(r.predictionError) < 10
-                          ? { background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }
-                          : { background: '#2d2015', border: '1px solid #5c4020', color: '#d4a373' }
-                      }
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        r.predictionStatus === 'SUCCESS'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-amber-500/20 text-amber-300'
+                      }`}
                     >
-                      ±{r.predictionError}
+                      {r.predictionStatus}
                     </span>
-                  ) : (
-                    <span style={{ color: '#4d4d4d' }}>Model only</span>
-                  )}
-                </td>
-                <td className="py-2.5 px-3">
-                  <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-sans"
-                    style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', color: '#5a5a5a' }}
-                  >
-                    {r.predictionStatus}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3">
-                  <span
-                    className="px-1.5 py-0.5 rounded text-[10px] font-sans"
-                    style={
-                      r.executionStatus === 'MEASURED' || r.executionStatus === 'COMPLETED_VERIFIED'
-                        ? { background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }
-                        : { background: '#1a1a1a', border: '1px solid #2a2a2a', color: '#5a5a5a' }
-                    }
-                  >
-                    {r.executionStatus === 'MEASURED' || r.executionStatus === 'COMPLETED_VERIFIED' ? 'Measured' : 'Predicted Only'}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3" style={{ color: '#5a5a5a' }}>
-                  {r.duration}
-                </td>
-                <td className="py-2.5 px-3 text-[10px]" style={{ color: '#4d4d4d' }}>
-                  {r.timestamp}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="py-3 px-3 text-slate-400 text-[11px]">
+                    {r.timestamp}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

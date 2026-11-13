@@ -1,7 +1,9 @@
 """FastAPI Main Entrypoint for KubeSight Platform."""
+import os
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.api.v1 import api_v1_router
@@ -38,12 +40,46 @@ def health_check():
     }
 
 
+# Static Frontend Distribution Serving (Unified Single-Port Mode)
+FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist"))
+
 @app.get("/", tags=["Root"])
-def root():
-    """Root redirect / API discovery."""
+def root(request: Request):
+    """Root endpoint: serves frontend UI for web browsers, JSON for API/test clients."""
+    accept = request.headers.get("accept", "")
+    index_file = os.path.join(FRONTEND_DIST, "index.html")
+    if "text/html" in accept and os.path.isfile(index_file):
+        return FileResponse(index_file)
     return {
         "message": "Welcome to KubeSight API",
         "docs": "/docs",
         "health": "/health",
         "api_v1": settings.API_V1_PREFIX,
     }
+
+if os.path.exists(FRONTEND_DIST):
+    assets_dir = os.path.join(FRONTEND_DIST, "assets")
+    if os.path.exists(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_frontend(full_path: str):
+        # Do not catch API or documentation routes
+        if (
+            full_path.startswith("api/")
+            or full_path == "api"
+            or full_path.startswith("docs")
+            or full_path.startswith("redoc")
+            or full_path.startswith("health")
+            or full_path == "openapi.json"
+        ):
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        
+        target_file = os.path.join(FRONTEND_DIST, full_path)
+        if full_path and os.path.isfile(target_file):
+            return FileResponse(target_file)
+        
+        index_file = os.path.join(FRONTEND_DIST, "index.html")
+        if os.path.isfile(index_file):
+            return FileResponse(index_file)
+        return JSONResponse(status_code=404, content={"detail": "Frontend index.html not found"})

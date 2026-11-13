@@ -13,43 +13,116 @@
 body {
   margin: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #0d0d0d;
-  color: #f0f0f0;
+  background-color: #08090d;
+  color: #f1f5f9;
   overflow-x: hidden;
   font-size: 13px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #0d0d0d; }
-::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #333; }
+/* Ambient warm orange background spotlight */
+.buildly-bg {
+  background: 
+    radial-gradient(1000px 500px at 50% -50px, rgba(249, 115, 22, 0.12), transparent),
+    radial-gradient(600px 400px at 80% 20%, rgba(217, 119, 6, 0.05), transparent),
+    #08090d;
+}
 
+/* Glassmorphism SaaS Cards */
+.buildly-card {
+  background: rgba(16, 18, 25, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.buildly-card:hover {
+  border-color: rgba(249, 115, 22, 0.25);
+}
+
+/* Glowing Orange Action Pill */
+.btn-buildly-primary {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #d97706 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 20px -2px rgba(249, 115, 22, 0.35);
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-buildly-primary:hover {
+  box-shadow: 0 6px 25px 0 rgba(249, 115, 22, 0.5);
+  transform: translateY(-1px);
+}
+
+.btn-buildly-primary:active {
+  transform: translateY(0);
+}
+
+/* Ghost Pill Button */
+.btn-buildly-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-weight: 500;
+  border-radius: 9999px;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn-buildly-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #08090d; }
+::-webkit-scrollbar-thumb { background: #1e2230; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #2d3348; }
+
+/* Orange Glow Range Slider */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  background: #242424;
+  background: #1c1f2e;
   border-radius: 9999px;
-  height: 4px;
+  height: 6px;
   outline: none;
   cursor: pointer;
 }
+
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #4f86c6;
+  background: #f97316;
   cursor: pointer;
-  border: 2px solid #0d0d0d;
-  box-shadow: 0 0 0 1px #4f86c6;
-  transition: transform 0.1s ease;
+  border: 2px solid #08090d;
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.7);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
+
 input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+  transform: scale(1.15);
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.9);
 }
 
 input[type="radio"] {
-  accent-color: #4f86c6;
+  accent-color: #f97316;
 }

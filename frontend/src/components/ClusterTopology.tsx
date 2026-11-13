@@ -1,223 +1,177 @@
 import React from 'react';
-import { Globe, Server, ArrowDown, Cpu, HardDrive, ShieldCheck, RefreshCw } from 'lucide-react';
+import {
+  Globe,
+  Server,
+  ArrowDown,
+  Cpu,
+  HardDrive,
+  ShieldCheck,
+  RefreshCw,
+  Layers,
+  Network,
+} from 'lucide-react';
 import type { TopologyNode } from '../types';
 
 interface ClusterTopologyProps {
   nodes: TopologyNode[];
   onRefresh?: () => void;
   isLiveCluster: boolean;
+  selectedNamespace?: string;
 }
 
 export const ClusterTopology: React.FC<ClusterTopologyProps> = ({
   nodes,
   onRefresh,
   isLiveCluster,
+  selectedNamespace = 'kubesight-prod',
 }) => {
-  const ingressNode = nodes.find(n => n.type === 'traffic') || {
+  const ingressNode = nodes.find((n) => n.type === 'traffic') || {
     id: 'ingress-gw',
     name: 'Ingress Controller',
-    role: 'Nginx Ingress / Traffic Gateway',
+    role: 'Nginx Ingress / Gateway',
     type: 'traffic' as const,
     replicas: 1,
     status: 'healthy' as const,
     cpuUsage: '45m',
     memoryUsage: '92 MiB',
     rps: 120,
-    latencyMs: 4,
+    latencyMs: 3.8,
     namespace: 'ingress-nginx',
   };
 
-  const serviceNodes = nodes.filter(n => n.type === 'service');
-  const workerNodes = nodes.filter(n => n.type === 'worker' || n.type === 'storage');
+  const serviceNodes = nodes.filter((n) => n.type === 'service');
+  const workerNodes = nodes.filter((n) => n.type === 'worker' || n.type === 'storage');
 
   return (
-    <div className="rounded relative" style={{ background: '#141414', border: '1px solid #1f1f1f' }}>
+    <div className="buildly-card p-6 relative overflow-hidden flex flex-col justify-between h-full">
       {/* Header */}
-      <div
-        className="flex items-center justify-between px-5 py-3.5"
-        style={{ borderBottom: '1px solid #1f1f1f' }}
-      >
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xs font-semibold" style={{ color: '#f0f0f0' }}>
-              Cluster Topology &amp; Service Dependency Graph
-            </h2>
-            <span
-              className="text-[10px] font-mono px-2 py-0.5 rounded"
-              style={{ background: '#1a1a1a', border: '1px solid #262626', color: '#5a5a5a' }}
-            >
-              ns: kubesight-lab
-            </span>
+      <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+            <Network className="w-4 h-4" />
           </div>
-          <p className="text-[11px] mt-0.5" style={{ color: '#5a5a5a' }}>
-            {isLiveCluster ? 'Synchronized with K8s API' : 'Lab Architecture Blueprint'}
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-white tracking-tight">
+                Cluster Topology &amp; Service Graph
+              </h2>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
+                {selectedNamespace}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Live dependency topology &amp; microservice health state
+            </p>
+          </div>
         </div>
+
         {onRefresh && (
           <button
             onClick={onRefresh}
-            className="p-1.5 rounded transition-colors"
-            style={{ color: '#5a5a5a' }}
+            className="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white transition-all border border-white/[0.06]"
             title="Refresh Topology"
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#f0f0f0'; (e.currentTarget as HTMLButtonElement).style.background = '#1a1a1a'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#5a5a5a'; (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
 
-      <div className="p-5 flex flex-col items-center space-y-4">
-        {/* Tier 1: Ingress */}
-        <div
-          className="w-full max-w-md p-3 rounded"
-          style={{
-            background: '#1a1a1a',
-            border: '1px solid #2a2a2a',
-            borderLeft: '2px solid #4f86c6',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Globe className="w-4 h-4" style={{ color: '#4f86c6' }} />
-              <div>
-                <span className="text-xs font-semibold block" style={{ color: '#f0f0f0' }}>
-                  {ingressNode.name}
-                </span>
-                <span className="text-[10px] font-mono" style={{ color: '#5a5a5a' }}>
-                  Incoming External Traffic
+      {/* Dependency Flow Graph */}
+      <div className="flex flex-col items-center space-y-4 py-2">
+        {/* Layer 1: Ingress */}
+        <div className="w-full max-w-md p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center">
+              <Globe className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-white flex items-center gap-2">
+                {ingressNode.name}
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  {ingressNode.replicas} rep
                 </span>
               </div>
+              <div className="text-[10px] text-slate-400">{ingressNode.role}</div>
             </div>
-            <div className="text-right">
-              <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px]"
-                style={{ background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }}
-              >
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#3d9970' }} />
-                Active
-              </span>
-              <div className="text-[10px] font-mono mt-1" style={{ color: '#5a5a5a' }}>
-                {ingressNode.rps} req/s · {ingressNode.latencyMs}ms avg
-              </div>
-            </div>
+          </div>
+          <div className="text-right font-mono text-[11px]">
+            <div className="text-slate-300 font-semibold">{ingressNode.rps} req/s</div>
+            <div className="text-slate-400 text-[10px]">{ingressNode.latencyMs}ms p95</div>
           </div>
         </div>
 
-        {/* Connector */}
-        <div className="flex flex-col items-center">
-          <div className="w-px h-6" style={{ background: '#333' }} />
-          <ArrowDown className="w-3.5 h-3.5 -mt-1" style={{ color: '#5a5a5a' }} />
+        {/* Down Arrow */}
+        <div className="flex items-center gap-1 text-slate-600">
+          <ArrowDown className="w-4 h-4 text-orange-400/60 animate-bounce" />
         </div>
 
-        {/* Tier 2: Services */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-          {serviceNodes.map((service) => (
+        {/* Layer 2: Microservices */}
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+          {serviceNodes.map((s) => (
             <div
-              key={service.id}
-              className="p-3.5 rounded"
-              style={{ background: '#1a1a1a', border: '1px solid #222' }}
+              key={s.id}
+              className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2 hover:border-orange-500/30 transition-all"
             >
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Server className="w-3.5 h-3.5" style={{ color: '#5a5a5a' }} />
-                  <div>
-                    <h3 className="text-xs font-semibold" style={{ color: '#f0f0f0' }}>
-                      {service.name}
-                    </h3>
-                    <span className="text-[10px] font-mono" style={{ color: '#5a5a5a' }}>
-                      {service.role}
-                    </span>
+                  <div className="w-6 h-6 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                    <Server className="w-3 h-3" />
                   </div>
+                  <span className="text-xs font-bold text-white">{s.name}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-                    style={{ background: '#1f1f1f', border: '1px solid #2a2a2a', color: '#8c8c8c' }}
-                  >
-                    {service.replicas}×
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px]"
-                    style={{ background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#3d9970' }} />
-                    Healthy
-                  </span>
-                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-slate-300 border border-white/[0.08]">
+                  {s.replicas} pods
+                </span>
               </div>
-
-              {/* Resource sub-cells */}
-              <div
-                className="grid grid-cols-2 gap-2 mt-3 pt-2.5 text-[11px] font-mono"
-                style={{ borderTop: '1px solid #1f1f1f' }}
-              >
-                <div
-                  className="flex items-center justify-between px-2 py-1 rounded"
-                  style={{ background: '#111' }}
-                >
-                  <span className="flex items-center gap-1 text-[10px]" style={{ color: '#5a5a5a' }}>
-                    <Cpu className="w-3 h-3" /> CPU
-                  </span>
-                  <span style={{ color: '#8c8c8c' }}>{service.cpuUsage}</span>
-                </div>
-                <div
-                  className="flex items-center justify-between px-2 py-1 rounded"
-                  style={{ background: '#111' }}
-                >
-                  <span className="flex items-center gap-1 text-[10px]" style={{ color: '#5a5a5a' }}>
-                    <HardDrive className="w-3 h-3" /> Memory
-                  </span>
-                  <span style={{ color: '#8c8c8c' }}>{service.memoryUsage}</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between mt-2 text-[10px] font-mono" style={{ color: '#4d4d4d' }}>
-                <span>RPS: {service.rps}</span>
-                <span>Latency: {service.latencyMs}ms (p95)</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Connector */}
-        <div className="flex flex-col items-center">
-          <div className="w-px h-6" style={{ background: '#333' }} />
-          <ArrowDown className="w-3.5 h-3.5 -mt-1" style={{ color: '#5a5a5a' }} />
-        </div>
-
-        {/* Tier 3: Workers */}
-        <div className="w-full max-w-md space-y-2">
-          {workerNodes.map((worker) => (
-            <div
-              key={worker.id}
-              className="p-3 rounded flex items-center justify-between"
-              style={{ background: '#1a1a1a', border: '1px solid #222' }}
-            >
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-3.5 h-3.5" style={{ color: '#5a5a5a' }} />
-                <div>
-                  <span className="text-xs font-semibold block" style={{ color: '#f0f0f0' }}>
-                    {worker.name}
-                  </span>
-                  <span className="text-[10px] font-mono" style={{ color: '#5a5a5a' }}>
-                    {worker.role}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 text-[11px] font-mono">
-                <span style={{ color: '#5a5a5a' }}>{worker.cpuUsage} CPU</span>
-                <span style={{ color: '#5a5a5a' }}>{worker.memoryUsage}</span>
-                <span
-                  className="px-1.5 py-0.5 rounded text-[10px]"
-                  style={{ background: '#152d1e', border: '1px solid #205c3a', color: '#6abf8a' }}
-                >
-                  Ready
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-white/[0.04]">
+                <span className="flex items-center gap-1">
+                  <Cpu className="w-3 h-3 text-orange-400" />
+                  {s.cpuUsage}
+                </span>
+                <span className="flex items-center gap-1">
+                  <HardDrive className="w-3 h-3 text-blue-400" />
+                  {s.memoryUsage}
+                </span>
+                <span className="text-emerald-400 font-semibold">
+                  {s.latencyMs}ms
                 </span>
               </div>
             </div>
           ))}
         </div>
+
+        {/* Down Arrow */}
+        <div className="flex items-center gap-1 text-slate-600">
+          <ArrowDown className="w-4 h-4 text-orange-400/60" />
+        </div>
+
+        {/* Layer 3: Worker & Storage */}
+        <div className="w-full max-w-md">
+          {workerNodes.map((w) => (
+            <div
+              key={w.id}
+              className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                  <Layers className="w-3.5 h-3.5" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-white">{w.name}</div>
+                  <div className="text-[10px] text-slate-400">{w.role}</div>
+                </div>
+              </div>
+              <div className="text-right font-mono text-[11px] text-slate-400">
+                <span>{w.memoryUsage} cache</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400">
+        <span>Network Routing: Kube-DNS Internal</span>
+        <span className="text-orange-400 font-medium">Cluster HA Guardrails: Active</span>
       </div>
     </div>
   );

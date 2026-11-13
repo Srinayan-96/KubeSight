@@ -7,7 +7,9 @@ import type {
 } from '../types';
 import { calculatePrediction, INITIAL_METRICS, INITIAL_TOPOLOGY, INITIAL_HISTORY } from './simulator';
 
-const BACKEND_BASE_URL = 'http://127.0.0.1:8000';
+const BACKEND_BASE_URL = typeof window !== 'undefined' && window.location.port === '8000'
+  ? ''
+  : 'http://127.0.0.1:8000';
 
 export interface BackendHealth {
   status: string;

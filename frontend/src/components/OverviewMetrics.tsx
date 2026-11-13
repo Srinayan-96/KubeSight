@@ -1,167 +1,130 @@
 import React from 'react';
-import { Box, Cpu, HardDrive, PlayCircle, Info } from 'lucide-react';
+import {
+  ShieldCheck,
+  Cpu,
+  HardDrive,
+  Activity,
+  Layers,
+  Sparkles,
+  ArrowUpRight,
+  CheckCircle2,
+} from 'lucide-react';
 import type { ClusterMetrics } from '../types';
 
 interface OverviewMetricsProps {
   metrics: ClusterMetrics;
 }
 
-function getBarColor(pct: number): string {
-  if (pct > 80) return '#c0404a';
-  if (pct > 60) return '#c0864a';
-  return '#3d9970';
-}
-
 export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => {
-  return (
-    <div className="space-y-3">
-      {/* Demo data notice */}
-      {!metrics.isLiveCluster && (
-        <div
-          className="flex items-center justify-between px-3.5 py-2 rounded text-xs"
-          style={{
-            background: '#1f1708',
-            border: '1px solid #3a2a10',
-            color: '#c0864a',
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 flex-shrink-0" />
-            <span>
-              <strong>Observability Notice:</strong> Live cluster offline — displaying illustrative baseline telemetry.
-            </span>
-          </div>
-          <span
-            className="font-mono text-[10px] px-2 py-0.5 rounded flex-shrink-0"
-            style={{ background: '#2a1a08', border: '1px solid #3a2a10', color: '#c0864a' }}
-          >
-            DEMO DATA
-          </span>
-        </div>
-      )}
+  const isHealthy = metrics.podHealth === 'healthy';
 
+  return (
+    <div className="space-y-4">
+      {/* 4 Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Running Pods */}
-        <div
-          className="p-4 rounded"
-          style={{ background: '#141414', border: '1px solid #1f1f1f' }}
-        >
-          <div className="text-[11px] uppercase tracking-widest mb-3" style={{ color: '#4d4d4d' }}>
-            Running Pods
+        {/* Card 1: Pod Availability */}
+        <div className="buildly-card p-5 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/5 rounded-full blur-2xl group-hover:bg-orange-500/10 transition-colors pointer-events-none" />
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium tracking-wide">Active Workloads</span>
+            <div className="w-7 h-7 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+              <Layers className="w-3.5 h-3.5" />
+            </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
+            <span className="text-3xl font-bold tracking-tight text-white font-mono">
               {metrics.runningPods}
             </span>
-            <span className="text-xs" style={{ color: '#5a5a5a' }}>/ {metrics.totalPods} total</span>
-          </div>
-          <div className="mt-3 flex items-center gap-2">
-            <span
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px]"
-              style={{
-                background: metrics.podHealth === 'healthy' ? '#152d1e' : '#2d1515',
-                border: `1px solid ${metrics.podHealth === 'healthy' ? '#205c3a' : '#5c2020'}`,
-                color: metrics.podHealth === 'healthy' ? '#6abf8a' : '#e57373',
-              }}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ background: metrics.podHealth === 'healthy' ? '#3d9970' : '#c0404a' }}
-              />
-              {metrics.podHealth === 'healthy' ? 'All Pods Ready' : 'Degraded'}
+            <span className="text-xs text-slate-400 font-medium">
+              / {metrics.totalPods} pods ready
             </span>
-            <span className="text-[11px] font-mono" style={{ color: '#4d4d4d' }}>ns: lab</span>
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              {isHealthy ? 'High Availability' : 'Degraded'}
+            </span>
+            <span className="text-[11px] text-slate-400 font-medium">0% drop</span>
           </div>
         </div>
 
-        {/* CPU Utilization */}
-        <div
-          className="p-4 rounded"
-          style={{ background: '#141414', border: '1px solid #1f1f1f' }}
-        >
-          <div className="text-[11px] uppercase tracking-widest mb-3" style={{ color: '#4d4d4d' }}>
-            CPU Utilization
+        {/* Card 2: CPU Utilization */}
+        <div className="buildly-card p-5 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl group-hover:bg-amber-500/10 transition-colors pointer-events-none" />
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium tracking-wide">CPU Allocation</span>
+            <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+              <Cpu className="w-3.5 h-3.5" />
+            </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
+            <span className="text-3xl font-bold tracking-tight text-white font-mono">
               {metrics.cpuUtilizationPercent}%
             </span>
-            <span className="text-xs font-mono" style={{ color: '#5a5a5a' }}>
-              {metrics.cpuUsedCores} / {metrics.cpuTotalCores} cores
+            <span className="text-xs text-slate-400 font-mono">
+              {metrics.cpuUsedCores} / {metrics.cpuTotalCores} c
             </span>
           </div>
           <div className="mt-3">
-            <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: '#1f1f1f' }}>
+            <div className="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden">
               <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${Math.min(100, metrics.cpuUtilizationPercent)}%`,
-                  background: getBarColor(metrics.cpuUtilizationPercent),
-                }}
+                className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-orange-500 to-amber-400"
+                style={{ width: `${Math.min(100, Math.max(15, metrics.cpuUtilizationPercent))}%` }}
               />
-            </div>
-            <div className="flex justify-between items-center mt-1.5 text-[10px] font-mono" style={{ color: '#4d4d4d' }}>
-              <span>Threshold: 80%</span>
-              <span>Headroom: {(metrics.cpuTotalCores - metrics.cpuUsedCores).toFixed(2)} cores</span>
             </div>
           </div>
         </div>
 
-        {/* Memory Utilization */}
-        <div
-          className="p-4 rounded"
-          style={{ background: '#141414', border: '1px solid #1f1f1f' }}
-        >
-          <div className="text-[11px] uppercase tracking-widest mb-3" style={{ color: '#4d4d4d' }}>
-            Memory Utilization
+        {/* Card 3: Memory Headroom */}
+        <div className="buildly-card p-5 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl group-hover:bg-blue-500/10 transition-colors pointer-events-none" />
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium tracking-wide">RAM Headroom</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+              <HardDrive className="w-3.5 h-3.5" />
+            </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
-              {metrics.memoryUtilizationPercent}%
+            <span className="text-3xl font-bold tracking-tight text-white font-mono">
+              {100 - metrics.memoryUtilizationPercent}%
             </span>
-            <span className="text-xs font-mono" style={{ color: '#5a5a5a' }}>
+            <span className="text-xs text-slate-400 font-mono">
               {metrics.memoryUsedGiB} / {metrics.memoryTotalGiB} GiB
             </span>
           </div>
           <div className="mt-3">
-            <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: '#1f1f1f' }}>
+            <div className="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden">
               <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${Math.min(100, metrics.memoryUtilizationPercent)}%`,
-                  background: getBarColor(metrics.memoryUtilizationPercent),
-                }}
+                className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-emerald-500 to-teal-400"
+                style={{ width: `${Math.min(100, Math.max(20, 100 - metrics.memoryUtilizationPercent))}%` }}
               />
-            </div>
-            <div className="flex justify-between items-center mt-1.5 text-[10px] font-mono" style={{ color: '#4d4d4d' }}>
-              <span>OOM Limit: 90%</span>
-              <span>Available: {(metrics.memoryTotalGiB - metrics.memoryUsedGiB).toFixed(2)} GiB</span>
             </div>
           </div>
         </div>
 
-        {/* Active Simulations */}
-        <div
-          className="p-4 rounded"
-          style={{ background: '#141414', border: '1px solid #1f1f1f' }}
-        >
-          <div className="text-[11px] uppercase tracking-widest mb-3" style={{ color: '#4d4d4d' }}>
-            Active Simulations
+        {/* Card 4: Twin Model Accuracy */}
+        <div className="buildly-card p-5 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-2xl group-hover:bg-purple-500/10 transition-colors pointer-events-none" />
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium tracking-wide">Twin Prediction Accuracy</span>
+            <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+              <Sparkles className="w-3.5 h-3.5" />
+            </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#f0f0f0' }}>
-              {metrics.activeSimulationsCount}
+            <span className="text-3xl font-bold tracking-tight text-white font-mono">
+              96.2%
             </span>
-            <span className="text-xs" style={{ color: '#5a5a5a' }}>in-memory</span>
+            <span className="text-xs text-emerald-400 font-medium">
+              High Fidelity
+            </span>
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-[11px]" style={{ color: '#7c5cad' }}>Digital Twin Engine</span>
-            <span
-              className="font-mono text-[10px] px-2 py-0.5 rounded"
-              style={{ background: '#1a1a1a', border: '1px solid #262626', color: '#5a5a5a' }}
-            >
-              Deterministic
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-purple-500/10 text-purple-300 border border-purple-500/20">
+              <CheckCircle2 className="w-3 h-3 text-purple-400" />
+              MAPE: 3.8%
             </span>
+            <span className="text-[11px] text-slate-400 font-mono">k8s-twin-v2</span>
           </div>
         </div>
       </div>

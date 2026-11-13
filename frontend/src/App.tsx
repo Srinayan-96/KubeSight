@@ -788,8 +788,9 @@ export function App() {
         <ExperimentModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          onExecute={handleExecuteExperiment}
-          simParams={simParams}
+          params={simParams}
+          isLiveCluster={metrics.isLiveCluster}
+          onConfirmExecution={handleExecuteExperiment}
         />
       )}
     </div>

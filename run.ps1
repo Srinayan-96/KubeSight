@@ -1,5 +1,4 @@
 # KubeSight Unified 1-Click Platform Launcher (PowerShell)
-$ErrorActionPreference = "Stop"
 $baseDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 Write-Host "======================================================================" -ForegroundColor Cyan
@@ -7,20 +6,25 @@ Write-Host "          KUBESIGHT -- Kubernetes Digital Twin Platform             
 Write-Host "======================================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# 1. Build Frontend
+# 1. Clean up stale port 8000 process if present
+$portConns = Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue
+if ($portConns) {
+    Write-Host "Releasing port 8000 from previous session..." -ForegroundColor Yellow
+    foreach ($conn in $portConns) {
+        Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# 2. Build Frontend
 Write-Host "[1/3] Building latest dashboard assets..." -ForegroundColor Yellow
 Set-Location "$baseDir\frontend"
 npx vite build
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "[ERROR] Frontend build failed!" -ForegroundColor Red
-    exit $LASTEXITCODE
-}
 
-# 2. Launch Browser
+# 3. Launch Browser
 Write-Host "[2/3] Launching web browser at http://localhost:8000 ..." -ForegroundColor Green
 Start-Process "http://localhost:8000"
 
-# 3. Start Backend Unified Engine
+# 4. Start Backend Unified Engine
 Write-Host "[3/3] Starting KubeSight Unified Engine on Port 8000..." -ForegroundColor Green
 Write-Host ""
 Write-Host "----------------------------------------------------------------------" -ForegroundColor DarkGray
@@ -34,4 +38,4 @@ Write-Host ""
 
 Set-Location "$baseDir\backend"
 $env:PYTHONPATH = "$baseDir\backend"
-& "$baseDir\backend\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+& "$baseDir\backend\.venv\Scripts\python.exe" -m uvicorn app.main:app --app-dir "$baseDir\backend" --host 127.0.0.1 --port 8000

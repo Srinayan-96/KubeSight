@@ -27,9 +27,9 @@ class ChartDataPoint(BaseModel):
 class SimulationRequest(BaseModel):
     traffic_multiplier: float = Field(
         2.0, 
-        ge=1.0, 
-        le=5.0, 
-        description="Traffic multiplier factor between 1.0x and 5.0x"
+        ge=0.1, 
+        le=50.0, 
+        description="Traffic multiplier factor between 0.1x and 50.0x"
     )
     failure_scenario: FailureScenarioEnum = Field(
         default=FailureScenarioEnum.NONE,
@@ -37,13 +37,28 @@ class SimulationRequest(BaseModel):
     )
     memory_per_replica_mib: int = Field(
         512, 
-        ge=256, 
-        le=1024, 
-        description="Memory limit per pod replica in MiB"
+        ge=8, 
+        le=65536, 
+        description="Memory limit per pod replica in MiB (supports 8 MiB to 64 GiB)"
+    )
+    measured_working_set_mib: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        description="Actual measured working set memory from Step 4 test in MiB"
+    )
+    measured_rps_per_replica: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        description="Actual measured RPS per replica from the traffic test (calibrates PER_REPLICA_RPS_CAPACITY)"
+    )
+    measured_cpu_millicores: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        description="Actual measured CPU usage in millicores from Step 4 test"
     )
     baseline_traffic_rps: float = Field(
         120.0, 
-        gt=0.0, 
+        ge=0.0, 
         description="Baseline throughput in requests per second"
     )
     current_replica_count: int = Field(
@@ -65,8 +80,8 @@ class SimulationRequest(BaseModel):
     @field_validator("traffic_multiplier")
     @classmethod
     def validate_multiplier(cls, v: float) -> float:
-        if v < 1.0 or v > 5.0:
-            raise ValueError("Traffic multiplier must be between 1.0 and 5.0")
+        if v < 0.1 or v > 50.0:
+            raise ValueError("Traffic multiplier must be between 0.1 and 50.0")
         return round(v, 2)
 
 
@@ -89,3 +104,4 @@ class SimulationResponse(BaseModel):
     potential_bottlenecks: List[str]
     model_assumptions: List[str]
     chart_data: List[ChartDataPoint]
+    engine_constants: Optional[dict] = None

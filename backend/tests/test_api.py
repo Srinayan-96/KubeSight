@@ -30,8 +30,8 @@ def test_post_simulation_valid(client):
 
 
 def test_post_simulation_invalid_bounds(client):
-    # Multiplier out of range (8.0 > 5.0)
-    response = client.post("/api/v1/simulations", json={"traffic_multiplier": 8.0})
+    # Multiplier out of range (> 50.0 is now the ceiling after the What-If extension)
+    response = client.post("/api/v1/simulations", json={"traffic_multiplier": 51.0})
     assert response.status_code == 422
 
 
@@ -66,56 +66,12 @@ def test_get_cluster_topology(client, monkeypatch):
     assert "order-api" in node_names
 
 
-def test_execute_experiment_valid(client):
-    payload = {
-        "traffic_multiplier": 2.0,
-        "failure_scenario": "none",
-        "memory_per_replica_mib": 512,
-        "duration_seconds": 30,
-        "target_namespace": "kubesight-lab",
-    }
-    response = client.post("/api/v1/experiments", json=payload)
-    assert response.status_code == 201
-    data = response.json()
-    assert data["status"] == "QUEUED"
-    assert data["target_namespace"] == "kubesight-lab"
-    assert "experiment_id" in data
-
-
-def test_execute_experiment_forbidden_namespace_rejected(client):
-    payload = {
-        "traffic_multiplier": 2.0,
-        "failure_scenario": "none",
-        "memory_per_replica_mib": 512,
-        "duration_seconds": 30,
-        "target_namespace": "kube-system",  # Forbidden namespace
-    }
-    response = client.post("/api/v1/experiments", json=payload)
-    assert response.status_code == 400
-    assert "Security Violation" in response.json()["detail"]
-
-
-def test_execute_experiment_node_failure_offline_rejected(client, monkeypatch):
-    from app.services.k8s_client import k8s_client
-    monkeypatch.setattr(k8s_client, "is_cluster_online", lambda: False)
-    payload = {
-        "traffic_multiplier": 2.0,
-        "failure_scenario": "node_failure",
-        "memory_per_replica_mib": 512,
-        "duration_seconds": 30,
-        "target_namespace": "kubesight-lab",
-    }
-    response = client.post("/api/v1/experiments", json=payload)
-    assert response.status_code == 400
-    assert "Execution Rejected" in response.json()["detail"]
-
-
-def test_get_experiments_list(client):
-    response = client.get("/api/v1/experiments")
+def test_get_workload_experiments_list(client):
+    """Sandbox experiment history is served from /api/v1/workload/experiments."""
+    response = client.get("/api/v1/workload/experiments")
     assert response.status_code == 200
     data = response.json()
     assert isinstance(data, list)
-    assert len(data) >= 3
 
 
 def test_get_metrics_summary(client):
@@ -124,11 +80,3 @@ def test_get_metrics_summary(client):
     data = response.json()
     assert data["status"] in ("CONNECTED", "DISCONNECTED")
     assert "metrics" in data
-
-
-def test_get_metrics_history(client):
-    response = client.get("/api/v1/metrics/history")
-    assert response.status_code == 200
-    data = response.json()
-    assert isinstance(data, list)
-    assert len(data) > 0

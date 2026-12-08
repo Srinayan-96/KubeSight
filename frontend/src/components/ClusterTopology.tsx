@@ -3,8 +3,6 @@ import {
   Globe,
   Server,
   ArrowDown,
-  Cpu,
-  HardDrive,
   RefreshCw,
   Layers,
   Network,

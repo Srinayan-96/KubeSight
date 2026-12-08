@@ -2,7 +2,7 @@
 import os
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse, FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
@@ -29,6 +29,16 @@ app.add_middleware(
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
 
 
+@app.on_event("startup")
+def startup_event():
+    """Initializes background sandbox reaper and performs orphan sweep on startup."""
+    try:
+        from app.services.dynamic_sandbox import DynamicSandboxManager
+        DynamicSandboxManager.init_lifecycle()
+    except Exception as e:
+        print(f"[Startup Warning] Could not initialize sandbox lifecycle: {e}")
+
+
 @app.get("/health", tags=["Health"], summary="Health Check")
 def health_check():
     """Liveness probe and system health status."""
@@ -38,6 +48,26 @@ def health_check():
         "version": settings.VERSION,
         "target_namespace": settings.TARGET_NAMESPACE,
     }
+
+
+@app.get("/metrics", tags=["Observability"], summary="Prometheus Metrics Scrape Endpoint",
+         response_class=Response)
+def prometheus_metrics():
+    """Exposes backend + sandbox workload metrics in Prometheus text format.
+
+    Scraped by Prometheus at the 'kubesight-backend' job.
+    Includes sandbox_pod_ready, sandbox_pod_restarts_total,
+    sandbox_pod_cpu_millicores, sandbox_pod_memory_mib,
+    sandbox_pods_total, sandbox_pods_ready gauges.
+    """
+    try:
+        from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+        return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+    except Exception as e:
+        return Response(
+            content=f"# prometheus_client error: {e}\n",
+            media_type="text/plain; version=0.0.4",
+        )
 
 
 # Static Frontend Distribution Serving (Unified Single-Port Mode)

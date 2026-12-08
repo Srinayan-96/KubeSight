@@ -16,51 +16,7 @@ from app.schemas.experiment import ExperimentRecord
 
 logger = logging.getLogger("kubesight.persistence")
 
-INITIAL_DEFAULT_EXPERIMENTS: List[ExperimentRecord] = [
-    ExperimentRecord(
-        experiment_id="EXP-1001",
-        scenario="Baseline Normal Operation",
-        traffic_multiplier=1.0,
-        prediction_status="SUCCESS",
-        execution_status="MEASURED",
-        predicted_cpu=1.10,
-        actual_cpu=1.12,
-        predicted_mem_mib=830.0,
-        actual_mem_mib=834.0,
-        prediction_error="1.8%",
-        duration="60s",
-        timestamp="15:45:00",
-        target_namespace="kubesight-lab",
-    ),
-    ExperimentRecord(
-        experiment_id="EXP-1002",
-        scenario="2.0x Load Surge",
-        traffic_multiplier=2.0,
-        prediction_status="SUCCESS",
-        execution_status="MEASURED",
-        predicted_cpu=2.15,
-        actual_cpu=2.24,
-        predicted_mem_mib=1420.0,
-        actual_mem_mib=1450.0,
-        prediction_error="4.1%",
-        duration="45s",
-        timestamp="16:05:12",
-        target_namespace="kubesight-lab",
-    ),
-    ExperimentRecord(
-        experiment_id="EXP-1003",
-        scenario="Pod Termination Stress",
-        traffic_multiplier=2.5,
-        failure_scenario="pod_failure",
-        prediction_status="WARNING",
-        execution_status="PREDICTED_ONLY",
-        predicted_cpu=2.85,
-        predicted_mem_mib=1780.0,
-        duration="30s",
-        timestamp="16:15:30",
-        target_namespace="kubesight-lab",
-    ),
-]
+INITIAL_DEFAULT_EXPERIMENTS: List[ExperimentRecord] = []
 
 
 class BaseStore:

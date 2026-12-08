@@ -98,26 +98,26 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
         </div>
       </div>
 
-      {/* Card 4: Twin Model Accuracy */}
+      {/* Card 4: Control Plane Health */}
       <div className="console-card p-4">
         <div className="flex items-center justify-between text-slate-400 mb-2">
-          <span className="text-xs font-medium">Forecast Fidelity</span>
-          <Activity className="w-4 h-4 text-slate-500" />
+          <span className="text-xs font-medium">Control Plane</span>
+          <Activity className="w-4 h-4 text-emerald-400" />
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold tracking-tight text-white font-mono">
-            96.2%
+          <span className="text-2xl font-bold tracking-tight text-emerald-400 font-mono">
+            {metrics.isLiveCluster ? 'READY' : 'OFFLINE'}
           </span>
           <span className="text-xs text-slate-400">
-            Fidelity
+            Minikube v1.35
           </span>
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-            MAPE ±3.8%
+            Dry-Run & Sandbox Active
           </span>
-          <span className="text-[11px] text-slate-500 font-mono">v2.4</span>
+          <span className="text-[11px] text-slate-500 font-mono">v1.35.1</span>
         </div>
       </div>
     </div>

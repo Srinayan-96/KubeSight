@@ -1,10 +1,50 @@
 """Cluster endpoints for status, service topology, and live pod inspection."""
 from typing import Optional, List
+import subprocess, json, re
 from fastapi import APIRouter, Query, HTTPException, UploadFile, File
 from app.schemas.cluster import ClusterStatusResponse, TopologyResponse
 from app.services.k8s_client import k8s_client
 
 router = APIRouter()
+
+
+@router.get("/capacity", summary="Get Real Cluster Node Capacity")
+def get_cluster_capacity():
+    """Returns allocatable CPU (cores) and Memory (MiB) from the Minikube node."""
+    cpu_cores = 4.0
+    mem_mib = 8192.0
+    try:
+        res = subprocess.run(
+            ["kubectl", "get", "nodes", "-o", "json"],
+            capture_output=True, text=True, timeout=5
+        )
+        if res.returncode == 0:
+            data = json.loads(res.stdout)
+            for node in data.get("items", []):
+                alloc = node.get("status", {}).get("allocatable", {})
+                cpu_str = alloc.get("cpu", "4")
+                mem_str = alloc.get("memory", "8388608Ki")
+                # Parse CPU: might be "4" (cores) or "4000m" (millicores)
+                if cpu_str.endswith("m"):
+                    cpu_cores = int(cpu_str[:-1]) / 1000.0
+                else:
+                    cpu_cores = float(cpu_str)
+                # Parse Memory: might be "8164716Ki", "8Gi", etc.
+                if mem_str.endswith("Ki"):
+                    mem_mib = float(mem_str[:-2]) / 1024.0
+                elif mem_str.endswith("Mi"):
+                    mem_mib = float(mem_str[:-2])
+                elif mem_str.endswith("Gi"):
+                    mem_mib = float(mem_str[:-2]) * 1024.0
+                else:
+                    mem_mib = float(mem_str) / (1024 * 1024)
+                break  # Use first node (Minikube single-node)
+    except Exception:
+        pass
+    return {
+        "cpu_cores": round(cpu_cores, 2),
+        "memory_mib": round(mem_mib, 1),
+    }
 
 
 @router.get("/status", response_model=ClusterStatusResponse, summary="Get Cluster Telemetry Status")

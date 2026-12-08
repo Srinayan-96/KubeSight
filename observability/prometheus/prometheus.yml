@@ -4,6 +4,9 @@ global:
   scrape_timeout: 4s
 
 scrape_configs:
+  # KubeSight backend — exposes its own process metrics AND
+  # sandbox workload gauges (sandbox_pod_*, sandbox_pods_*) via /metrics.
+  # Sandbox gauges are updated by the WebSocket stream on every 2-second tick.
   - job_name: 'kubesight-backend'
     metrics_path: '/metrics'
     static_configs:
@@ -12,6 +15,7 @@ scrape_configs:
           service: 'kubesight-backend'
           environment: 'lab'
 
+  # Sample microservice workloads (optional — used for load test targets)
   - job_name: 'product-api'
     metrics_path: '/metrics'
     static_configs:
@@ -31,4 +35,3 @@ scrape_configs:
   - job_name: 'prometheus'
     static_configs:
       - targets: ['localhost:9090']
-

@@ -65,14 +65,26 @@ class K8sClient:
             logger.debug("Local kubeconfig not active: %s", e)
             self._is_configured = False
 
+    def _ensure_connected(self) -> None:
+        """Lazily retries SDK initialisation on each call when previously unconfigured.
+
+        This handles the race condition where the backend starts before minikube
+        is fully up (e.g. run.bat scenario). Once the cluster API becomes reachable,
+        the next request automatically picks it up without restarting the backend.
+        """
+        if not self._is_configured or self._core_api is None:
+            self._init_sdk()
+
     def is_cluster_online(self) -> bool:
         """Determines if the Kubernetes API server is actively reachable."""
+        self._ensure_connected()
         if not self._is_configured or not self._api_host:
             return False
         return _check_host_reachable(self._api_host, timeout=0.5)
 
     def get_cluster_status(self, namespace: Optional[str] = None) -> ClusterStatusResponse:
         """Retrieves real cluster metrics from Kubernetes API, or fallback blueprint if unreachable."""
+        self._ensure_connected()
         target_ns = namespace or self.namespace
         if self.is_cluster_online() and self._core_api:
             try:
@@ -133,6 +145,7 @@ class K8sClient:
 
     def get_topology(self, namespace: Optional[str] = None) -> TopologyResponse:
         """Returns the service graph for the target namespace, populated from cluster if connected."""
+        self._ensure_connected()
         target_ns = namespace or self.namespace
         if self.is_cluster_online() and self._apps_api and self._core_api:
             try:

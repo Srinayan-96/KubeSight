@@ -1,12 +1,7 @@
 import React from 'react';
 import {
-  Server,
-  CheckCircle2,
-  AlertTriangle,
   RefreshCw,
   Box,
-  Cpu,
-  Layers,
 } from 'lucide-react';
 import type { LivePodRecord } from '../types';
 
@@ -141,3 +136,4 @@ export const LivePodViewer: React.FC<LivePodViewerProps> = ({
     </div>
   );
 };
+

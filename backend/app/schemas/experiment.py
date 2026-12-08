@@ -25,9 +25,9 @@ class ExperimentRecord(BaseModel):
 
 
 class ExperimentExecuteRequest(BaseModel):
-    traffic_multiplier: float = Field(2.0, ge=1.0, le=5.0)
+    traffic_multiplier: float = Field(2.0, ge=0.1, le=50.0)
     failure_scenario: str = "none"
-    memory_per_replica_mib: int = Field(512, ge=256, le=1024)
+    memory_per_replica_mib: int = Field(512, ge=8, le=65536)
     duration_seconds: int = Field(30, ge=5, le=120)
     target_namespace: str = Field("kubesight-lab")
     run_live_workload: bool = Field(False, description="Execute real load test against microservices")

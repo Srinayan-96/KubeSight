@@ -5,7 +5,6 @@ import {
   ServerOff,
   CheckCircle2,
   Zap,
-  FlaskConical,
 } from 'lucide-react';
 import type { SimulationParams, FailureScenarioType } from '../types';
 
@@ -14,8 +13,7 @@ interface WhatIfPanelProps {
   onParamsChange: (newParams: SimulationParams) => void;
   onRunSimulation: () => void;
   isLoading: boolean;
-  isLiveCluster: boolean;
-  onExecuteExperimentModal: () => void;
+  isLiveCluster?: boolean;
 }
 
 export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
@@ -23,7 +21,6 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
   onParamsChange,
   onRunSimulation,
   isLoading,
-  onExecuteExperimentModal,
 }) => {
   const handleTrafficChange = (val: number) => {
     onParamsChange({ ...params, trafficMultiplier: val });
@@ -185,23 +182,13 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
           className="btn-console-primary flex-1 text-xs"
         >
           {isLoading ? (
-            <span>Computing...</span>
+            <span>Computing…</span>
           ) : (
             <>
               <Zap className="w-3.5 h-3.5" />
               <span>Run Simulation</span>
             </>
           )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onExecuteExperimentModal}
-          className="btn-console-secondary text-xs"
-          title="Run live benchmark on cluster"
-        >
-          <FlaskConical className="w-3.5 h-3.5 text-slate-400" />
-          <span>Execute</span>
         </button>
       </div>
     </div>
